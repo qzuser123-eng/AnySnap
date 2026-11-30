@@ -11,6 +11,13 @@
   <a href="https://mcpservers.org/servers/qzuser123-eng/anysnap"><img src="https://mcpservers.org/badge.svg" alt="Listed on mcpservers.org"></a>
   <a href="https://glama.ai/mcp/servers/qzuser123-eng/AnySnap"><img src="https://glama.ai/mcp/servers/qzuser123-eng/AnySnap/badges/score.svg" alt="AnySnap MCP server on Glama"></a>
 </p>
+<p align="center">
+  <a href="https://github.com/qzuser123-eng/AnySnap/releases"><img src="https://img.shields.io/github/downloads/qzuser123-eng/AnySnap/total?label=downloads&color=brightgreen" alt="Downloads"></a>
+  <a href="https://github.com/qzuser123-eng/AnySnap/stargazers"><img src="https://img.shields.io/github/stars/qzuser123-eng/AnySnap?style=flat&color=yellow" alt="GitHub stars"></a>
+  <a href="https://github.com/qzuser123-eng/AnySnap/commits/main"><img src="https://img.shields.io/github/last-commit/qzuser123-eng/AnySnap?label=updated" alt="Last commit"></a>
+  <a href="https://github.com/qzuser123-eng/AnySnap/actions/workflows/macos-build.yml"><img src="https://github.com/qzuser123-eng/AnySnap/actions/workflows/macos-build.yml/badge.svg" alt="macOS build"></a>
+  <a href="https://github.com/qzuser123-eng/AnySnap/actions/workflows/windows.yml"><img src="https://github.com/qzuser123-eng/AnySnap/actions/workflows/windows.yml/badge.svg" alt="Windows tests"></a>
+</p>
 
 **A Codex-style "app snapshot" for any AI agent on macOS (and [Windows](#windows-preview)).** Press left ⌘ + right ⌘ to capture the frontmost window: AnySnap saves a screenshot *plus* the window's full text from the accessibility tree — including content scrolled off-screen — and useful context the picture can't show (file paths, a terminal's working directory, the other browser tabs …). Agents read it through an MCP server or a CLI, so it works with Claude Desktop, Claude Code (with any model backend, e.g. DeepSeek), Google Antigravity, Codex and others.
 
