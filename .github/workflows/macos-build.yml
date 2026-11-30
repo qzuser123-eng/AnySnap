@@ -1,0 +1,30 @@
+name: macOS build
+
+on:
+  push:
+    branches: [main]
+    paths: ['Sources/**', 'Package.swift', 'Resources/**', 'scripts/build-app.sh', '.github/workflows/macos-build.yml']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build app (ad-hoc signed)
+        run: |
+          swift --version
+          ANYSNAP_SIGN_IDENTITY=- ./scripts/build-app.sh
+      - name: Smoke test CLI
+        run: |
+          CLI=build/AnySnap.app/Contents/Helpers/anysnap
+          $CLI help | head -3
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | $CLI mcp | grep -q get_latest_snapshot
+          # connect antigravity writes ~/.gemini/config/mcp_config.json and keeps other servers
+          mkdir -p ~/.gemini/config
+          echo '{"mcpServers":{"other":{"command":"x"}}}' > ~/.gemini/config/mcp_config.json
+          $CLI connect antigravity
+          cat ~/.gemini/config/mcp_config.json
+          python3 -c "import json,os;c=json.load(open(os.path.expanduser('~/.gemini/config/mcp_config.json')))['mcpServers'];assert c['other']['command']=='x';assert c['anysnap']['args']==['mcp'];assert c['anysnap']['command'].endswith('Contents/Helpers/anysnap'),c"
+          ls ~/.gemini/config/ | grep -q bak-anysnap

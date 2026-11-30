@@ -12,7 +12,7 @@
   <a href="https://glama.ai/mcp/servers/qzuser123-eng/AnySnap"><img src="https://glama.ai/mcp/servers/qzuser123-eng/AnySnap/badges/score.svg" alt="AnySnap MCP server on Glama"></a>
 </p>
 
-**A Codex-style "app snapshot" for any AI agent on macOS (and [Windows](#windows-preview)).** Press left ⌘ + right ⌘ to capture the frontmost window: AnySnap saves a screenshot *plus* the window's full text from the accessibility tree — including content scrolled off-screen — and useful context the picture can't show (file paths, a terminal's working directory, the other browser tabs …). Agents read it through an MCP server or a CLI, so it works with Claude Desktop, Claude Code (with any model backend, e.g. DeepSeek), Codex and others.
+**A Codex-style "app snapshot" for any AI agent on macOS (and [Windows](#windows-preview)).** Press left ⌘ + right ⌘ to capture the frontmost window: AnySnap saves a screenshot *plus* the window's full text from the accessibility tree — including content scrolled off-screen — and useful context the picture can't show (file paths, a terminal's working directory, the other browser tabs …). Agents read it through an MCP server or a CLI, so it works with Claude Desktop, Claude Code (with any model backend, e.g. DeepSeek), Google Antigravity, Codex and others.
 
 <p align="center"><img src="docs/images/demo.gif" width="760" alt="AnySnap demo: capture a window, the agent reads text that was never on screen"></p>
 
@@ -126,7 +126,9 @@ What it reads: full document text (Notepad and other editors), the whole page pl
 
 ## Connect your agents
 
-**Claude Desktop**: edit `~/Library/Application Support/Claude/claude_desktop_config.json`, then quit (⌘Q) and reopen Claude. Or run `ANYSNAP_ADD_CLAUDE_MCP=1 ./scripts/install.sh` to add it automatically (a backup is made first):
+**One click:** menu bar icon → **Connect AI client (add MCP config)** → **Claude Desktop** or **Antigravity**. AnySnap writes the config for you (backing up the old file); on Windows the same item is in the tray menu. From a terminal: `anysnap connect claude` / `anysnap connect antigravity` (Windows: `AnySnap.exe connect …`).
+
+**Claude Desktop** (by hand): edit `~/Library/Application Support/Claude/claude_desktop_config.json`, then quit (⌘Q) and reopen Claude. Or run `ANYSNAP_ADD_CLAUDE_MCP=1 ./scripts/install.sh` to add it automatically (a backup is made first):
 
 ```json
 {
@@ -146,6 +148,8 @@ claude mcp add -s user anysnap -- ~/Applications/AnySnap.app/Contents/Helpers/an
 ```
 
 **Codex CLI**: `codex mcp add anysnap -- ~/Applications/AnySnap.app/Contents/Helpers/anysnap mcp`
+
+**Google Antigravity** (2.0 app, IDE and CLI): use the menu item above, or add the same `mcpServers` entry as for Claude Desktop to `~/.gemini/config/mcp_config.json` (Windows: `%USERPROFILE%\.gemini\config\mcp_config.json`; a workspace-only config goes in `.agents/mcp_config.json`). Then click **Refresh** in Antigravity's MCP Servers panel. Antigravity has no auto-paste target: set *After capture* to **Copy to clipboard** and paste into the agent panel, or simply ask the agent about "the window I just captured" and it fetches the snapshot over MCP.
 
 **Harnesses without MCP**: add to their system prompt or AGENTS.md:
 > When the user says "look at this window" or "what I just captured", run `anysnap latest --context` to read the snapshot; read the screenshot path in its output if you need the image.

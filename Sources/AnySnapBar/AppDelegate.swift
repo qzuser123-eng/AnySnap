@@ -285,7 +285,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
         menu.addItem(ActionItem("权限状态…") { [weak self] in self?.showPermissions() })
-        menu.addItem(ActionItem("复制 MCP 配置（Claude Desktop 等）") { [weak self] in self?.copyMCPConfig() })
+        let connect = NSMenuItem(title: "连接 AI 客户端（写入 MCP 配置）", action: nil, keyEquivalent: "")
+        let connectMenu = NSMenu()
+        connectMenu.addItem(ActionItem("Claude 桌面版…") { [weak self] in self?.connectClient(.claude) })
+        connectMenu.addItem(ActionItem("Antigravity（Google 反重力）…") { [weak self] in self?.connectClient(.antigravity) })
+        connectMenu.addItem(.separator())
+        connectMenu.addItem(ActionItem("复制 MCP 配置（其他客户端）") { [weak self] in self?.copyMCPConfig() })
+        connect.submenu = connectMenu
+        menu.addItem(connect)
         menu.addItem(.separator())
         menu.addItem(ActionItem("退出 AnySnap") { NSApp.terminate(nil) })
     }
@@ -366,22 +373,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let url = URL(string: s) { NSWorkspace.shared.open(url) }
     }
 
-    private func copyMCPConfig() {
-        let cli = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/anysnap").path
-        let json = """
-        {
-          "mcpServers": {
-            "anysnap": {
-              "command": "\(cli)",
-              "args": ["mcp"]
-            }
-          }
+    private var cliPath: String {
+        Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/anysnap").path
+    }
+
+    private func connectClient(_ client: MCPClient) {
+        NSApp.activate(ignoringOtherApps: true)
+        let confirm = NSAlert()
+        confirm.messageText = "连接到 \(client.displayName)"
+        confirm.informativeText = "将把 AnySnap 加入 \(client.displayName) 的 MCP 配置（会先备份原文件）。\n\n之后不要再移动 AnySnap.app，否则需要重新连接。"
+        confirm.addButton(withTitle: "连接")
+        confirm.addButton(withTitle: "取消")
+        guard confirm.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            let files = try client.connect(command: cliPath)
+            showAlert("已连接到 \(client.displayName)",
+                      client.reloadHintZh + "\n\n已更新：\n" + files.map { $0.path }.joined(separator: "\n"))
+        } catch {
+            showAlert("连接失败", error.localizedDescription)
         }
-        """
+    }
+
+    private func copyMCPConfig() {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(json, forType: .string)
+        NSPasteboard.general.setString(MCPClient.snippet(command: cliPath), forType: .string)
         showAlert("已复制 MCP 配置",
-                  "粘贴到 ~/Library/Application Support/Claude/claude_desktop_config.json 的 mcpServers 里，然后重启 Claude Desktop。\n\nClaude Code：claude mcp add anysnap -- \"\(cli)\" mcp")
+                  "粘贴到你的 AI 客户端的 MCP 配置（mcpServers）里，然后重启客户端。\n\nClaude Code：claude mcp add anysnap -- \"\(cliPath)\" mcp\nCodex CLI：codex mcp add anysnap -- \"\(cliPath)\" mcp")
     }
 
     private func showAlert(_ title: String, _ text: String) {

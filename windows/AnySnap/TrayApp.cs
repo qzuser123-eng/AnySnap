@@ -299,12 +299,16 @@ public sealed class TrayApp : ApplicationContext
         menu.Items.Add(Item(L.T("开机时启动", "Start with Windows"), () => SetStartup(!startup), startup));
 
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(Item(L.T("连接到 Claude 桌面版（写入 MCP 配置）…", "Connect to Claude Desktop (add MCP config)…"), ConnectClaude));
-        menu.Items.Add(Item(L.T("复制 MCP 配置（其他客户端）", "Copy MCP config (other clients)"), () =>
+        var connect = new ToolStripMenuItem(L.T("连接 AI 客户端（写入 MCP 配置）", "Connect AI client (add MCP config)"));
+        connect.DropDownItems.Add(Item(L.T("Claude 桌面版…", "Claude Desktop…"), () => ConnectClient(McpClient.Claude)));
+        connect.DropDownItems.Add(Item(L.T("Antigravity（Google 反重力）…", "Google Antigravity…"), () => ConnectClient(McpClient.Antigravity)));
+        connect.DropDownItems.Add(new ToolStripSeparator());
+        connect.DropDownItems.Add(Item(L.T("复制 MCP 配置（其他客户端）", "Copy MCP config (other clients)"), () =>
         {
             Clipboard.SetText(ClaudeConfig.McpJson());
             Balloon(L.T("MCP 配置已复制到剪贴板。", "MCP config copied to the clipboard."));
         }));
+        menu.Items.Add(connect);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(Item(L.T("退出 AnySnap", "Quit AnySnap"), ExitThread));
     }
@@ -341,24 +345,25 @@ public sealed class TrayApp : ApplicationContext
             SnapshotStore.RemoveAll();
     }
 
-    void ConnectClaude()
+    void ConnectClient(McpClient client)
     {
-        var files = ClaudeConfig.ConfigFiles();
+        var name = ClaudeConfig.DisplayName(client);
+        var files = ClaudeConfig.ConfigFiles(client);
         if (files.Count == 0)
         {
-            MessageBox.Show(L.T("没有找到 Claude 桌面版的配置文件夹。请先安装并打开一次 Claude 桌面版；或者用「复制 MCP 配置」手动添加。",
-                    "Claude Desktop's config folder was not found. Install and open Claude Desktop once, or use \"Copy MCP config\" to add it by hand."),
+            MessageBox.Show(L.T($"没有找到 {name} 的配置文件夹。请先安装并打开一次 {name}；或者用「复制 MCP 配置」手动添加。",
+                    $"{name}'s config folder was not found. Install and open {name} once, or use \"Copy MCP config\" to add it by hand."),
                 "AnySnap", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         var exe = Environment.ProcessPath ?? "";
-        var where = L.T($"将把 AnySnap（{exe}）加入 Claude 桌面版的 MCP 配置（会先备份原文件）。\n\n注意：之后不要再移动 AnySnap.exe，否则需要重新连接。\n\n继续吗？",
-            $"AnySnap ({exe}) will be added to Claude Desktop's MCP config (the file is backed up first).\n\nDon't move AnySnap.exe afterwards, or connect again.\n\nContinue?");
+        var where = L.T($"将把 AnySnap（{exe}）加入 {name} 的 MCP 配置（会先备份原文件）。\n\n注意：之后不要再移动 AnySnap.exe，否则需要重新连接。\n\n继续吗？",
+            $"AnySnap ({exe}) will be added to {name}'s MCP config (the file is backed up first).\n\nDon't move AnySnap.exe afterwards, or connect again.\n\nContinue?");
         if (MessageBox.Show(where, "AnySnap", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
         try
         {
-            var done = ClaudeConfig.Install();
-            MessageBox.Show(L.T("完成。请完全退出 Claude 桌面版（托盘图标 → Quit）再重新打开。\n\n已更新：\n", "Done. Quit Claude Desktop completely (tray icon → Quit) and open it again.\n\nUpdated:\n")
+            var done = ClaudeConfig.Install(client);
+            MessageBox.Show(L.T("完成。", "Done. ") + ClaudeConfig.ReloadHint(client) + L.T("\n\n已更新：\n", "\n\nUpdated:\n")
                             + string.Join("\n", done), "AnySnap", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception e)

@@ -12,7 +12,7 @@
   <a href="https://glama.ai/mcp/servers/qzuser123-eng/AnySnap"><img src="https://glama.ai/mcp/servers/qzuser123-eng/AnySnap/badges/score.svg" alt="AnySnap MCP server on Glama"></a>
 </p>
 
-给 Claude Desktop、Claude Code（包括接 DeepSeek 等后端）、Codex 等 agent 用的「应用快照」工具，功能对标 Codex 的 App Snapshot。支持 macOS，也有 [Windows 版](#windows-版预览)。
+给 Claude Desktop、Claude Code（包括接 DeepSeek 等后端）、Google Antigravity（反重力）、Codex 等 agent 用的「应用快照」工具，功能对标 Codex 的 App Snapshot。支持 macOS，也有 [Windows 版](#windows-版预览)。
 
 <p align="center"><img src="docs/images/demo.gif" width="760" alt="AnySnap 演示：截取窗口，agent 读到了屏幕外的内容"></p>
 
@@ -126,7 +126,9 @@ Windows 上不需要额外授权。托盘菜单和 macOS 菜单栏的选项一�
 
 ## 接入 agent
 
-**Claude Desktop**：编辑 `~/Library/Application Support/Claude/claude_desktop_config.json`，然后 ⌘Q 重启 Claude。也可以运行 `ANYSNAP_ADD_CLAUDE_MCP=1 ./scripts/install.sh` 自动添加（修改前会备份）：
+**一键连接：** 菜单栏图标 →「**连接 AI 客户端（写入 MCP 配置）**」→「**Claude 桌面版**」或「**Antigravity**」，AnySnap 会自动写好配置（先备份原文件）；Windows 版在托盘菜单里，位置一样。也可以在终端运行 `anysnap connect claude` / `anysnap connect antigravity`（Windows：`AnySnap.exe connect …`）。
+
+**Claude Desktop**（手动）：编辑 `~/Library/Application Support/Claude/claude_desktop_config.json`，然后 ⌘Q 重启 Claude。也可以运行 `ANYSNAP_ADD_CLAUDE_MCP=1 ./scripts/install.sh` 自动添加（修改前会备份）：
 
 ```json
 {
@@ -146,6 +148,8 @@ claude mcp add -s user anysnap -- ~/Applications/AnySnap.app/Contents/Helpers/an
 ```
 
 **Codex CLI**：`codex mcp add anysnap -- ~/Applications/AnySnap.app/Contents/Helpers/anysnap mcp`
+
+**Google Antigravity（反重力，2.0 应用 / IDE / CLI 都适用）**：用上面的菜单一键连接；或者把和 Claude Desktop 一样的 `mcpServers` 配置加进 `~/.gemini/config/mcp_config.json`（Windows：`%USERPROFILE%\.gemini\config\mcp_config.json`；只想对某个工作区生效就放在 `.agents/mcp_config.json`），然后在 Antigravity 的 MCP Servers 面板点刷新。Antigravity 暂不支持自动粘贴：把「快照目标位置」设成「复制到剪贴板」后粘贴到 agent 面板；或者直接跟 agent 说「看我刚截的窗口」，它会通过 MCP 自己取快照。
 
 **不支持 MCP 的 harness**：在它的系统提示或 AGENTS.md 里加一句：
 > 当用户说"看这个窗口 / 我刚截的图"时，运行 `anysnap latest --context` 读取快照；需要看图时读取输出里的 screenshot 路径。

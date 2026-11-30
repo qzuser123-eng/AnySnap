@@ -4,7 +4,7 @@ namespace AnySnap;
 
 public static class Program
 {
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
 
     const string Usage = """
         AnySnap {0} — app snapshots for AI agents (Windows)
@@ -17,6 +17,8 @@ public static class Program
           AnySnap.exe latest [--json|--context]
           AnySnap.exe list [N]
           AnySnap.exe show ID [--json|--context]
+          AnySnap.exe connect claude|antigravity
+                                              Add AnySnap to Claude Desktop's or Antigravity's MCP config
           AnySnap.exe doctor
 
         Tip: in PowerShell, pipe CLI commands to Out-Host (e.g. `.\AnySnap.exe latest | Out-Host`)
@@ -132,6 +134,26 @@ public static class Program
                 if (m == null) { Out.WriteLine("snapshot not found"); return 1; }
                 Output(m);
                 return 0;
+            }
+            case "connect":
+            {
+                var name = args.Length > 1 ? args[1].ToLowerInvariant() : "";
+                McpClient? client = name switch { "claude" => McpClient.Claude, "antigravity" => McpClient.Antigravity, _ => null };
+                if (client == null) { Out.WriteLine("usage: AnySnap.exe connect claude|antigravity"); return 2; }
+                try
+                {
+                    var files = ClaudeConfig.Install(client.Value);
+                    if (files.Count == 0) { Out.WriteLine($"{ClaudeConfig.DisplayName(client.Value)} was not found. Install and open it once, then try again."); return 1; }
+                    Out.WriteLine($"Connected AnySnap to {ClaudeConfig.DisplayName(client.Value)}:");
+                    foreach (var f in files) Out.WriteLine("  " + f);
+                    Out.WriteLine(ClaudeConfig.ReloadHint(client.Value));
+                    return 0;
+                }
+                catch (Exception e)
+                {
+                    Out.WriteLine("connect failed: " + e.Message);
+                    return 1;
+                }
             }
             case "doctor":
                 Out.WriteLine($"AnySnap {Version}");

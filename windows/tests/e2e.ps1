@@ -191,6 +191,16 @@ Check 'hotkey: screenshot on clipboard (Claude not running -> copied)' ([System.
 $list = & $Exe list 5 | Out-String
 Check 'cli list' ($list.Length -gt 0) ($list.Trim() -split "`n" | Select-Object -First 1)
 
+# 6b. connect antigravity: writes %USERPROFILE%\.gemini\config\mcp_config.json
+$agCfg = Join-Path $env:USERPROFILE '.gemini\config\mcp_config.json'
+New-Item -ItemType Directory -Force -Path (Split-Path $agCfg) | Out-Null
+'{ "mcpServers": { "other": { "command": "x" } } }' | Set-Content -Encoding UTF8 $agCfg
+$con = & $Exe connect antigravity | Out-String
+$cfg = Get-Content -Raw $agCfg | ConvertFrom-Json
+Check 'connect antigravity: anysnap entry' ($cfg.mcpServers.anysnap.command -eq $Exe -and $cfg.mcpServers.anysnap.args[0] -eq 'mcp') ($con.Trim() -split "`n" | Select-Object -First 1)
+Check 'connect antigravity: other servers kept' ($cfg.mcpServers.other.command -eq 'x')
+Check 'connect antigravity: backup written' (@(Get-ChildItem (Split-Path $agCfg) -Filter 'mcp_config.json.bak-anysnap-*').Count -ge 1)
+
 # 7. Desktop screenshot for a visual check of the tray icon / state
 try {
     $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
