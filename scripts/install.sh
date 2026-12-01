@@ -11,7 +11,7 @@ mkdir -p "$DEST"
 pkill -x AnySnap 2>/dev/null || true
 pkill -x AppSnap 2>/dev/null || true            # the app's old name
 rm -rf "$DEST/AnySnap.app" "$DEST/AppSnap.app"
-cp -R build/AnySnap.app "$DEST/"
+mv build/AnySnap.app "$DEST/"   # move, not copy: a second copy in build/ shows up in Launchpad
 
 # Data folder used to be called AppSnap
 SUP="$HOME/Library/Application Support"
