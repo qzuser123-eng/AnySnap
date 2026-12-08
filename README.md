@@ -34,7 +34,7 @@ AnySnap reproduces the **App Snapshot** feature of the Codex app and makes it av
 |---|---|---|
 | Hotkey to capture the frontmost window | ⌘ + ⌘ | Left ⌘ + right ⌘ (configurable) |
 | Screenshot + window text, including text scrolled off-screen | ✅ | ✅ |
-| Choose where snapshots are sent | ✅ | ✅ Claude Desktop / clipboard / save only |
+| Choose where snapshots are sent | ✅ | ✅ Auto (the AI app you used last) / Claude Desktop / clipboard / save only |
 | Shutter sound | ✅ | ✅ |
 | "Mini" window | ✅ | — |
 | Works with | Codex / ChatGPT | Claude Desktop, Claude Code (any backend, e.g. DeepSeek), Codex, and any agent that supports MCP or a CLI |
@@ -57,7 +57,7 @@ AnySnap reproduces the **App Snapshot** feature of the Codex app and makes it av
 | Excel / PowerPoint | Active sheet / current slide |
 | Code editors | Cursor line |
 
-- Where snapshots go: send to Claude Desktop (only the screenshot appears in the chat box; the AI fetches the full text through MCP automatically) / copy to clipboard / save only
+- Where snapshots go: **auto** — pasted into the AI app you used most recently (Claude, Codex, ChatGPT, Antigravity, Cursor, Windsurf), never into some other window / send to Claude Desktop (only the screenshot appears in the chat box; the AI fetches the full text through MCP automatically) / copy to clipboard / save only
 
 ## Screenshots
 
@@ -133,7 +133,7 @@ What it reads: full document text (Notepad and other editors), the whole page pl
 
 ## Connect your agents
 
-**One click:** menu bar icon → **Connect AI client (add MCP config)** → **Claude Desktop** or **Antigravity**. AnySnap writes the config for you (backing up the old file); on Windows the same item is in the tray menu. From a terminal: `anysnap connect claude` / `anysnap connect antigravity` (Windows: `AnySnap.exe connect …`).
+**One click:** menu bar icon → **Connect AI client (add MCP config)** → **Claude Desktop**, **Antigravity** or **Codex**. AnySnap writes the config for you (backing up the old file); on Windows the same item is in the tray menu. From a terminal: `anysnap connect claude` / `anysnap connect antigravity` / `anysnap connect codex` (macOS; Windows: `AnySnap.exe connect …`).
 
 **Claude Desktop** (by hand): edit `~/Library/Application Support/Claude/claude_desktop_config.json`, then quit (⌘Q) and reopen Claude. Or run `ANYSNAP_ADD_CLAUDE_MCP=1 ./scripts/install.sh` to add it automatically (a backup is made first):
 

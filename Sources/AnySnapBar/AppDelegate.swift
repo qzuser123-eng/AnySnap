@@ -38,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
         statusItem.menu = menu
 
+        AgentTracker.shared.start()
         hotkeys.onTrigger = { [weak self] in self?.capture() }
         restartHotkeys()
 
@@ -124,6 +125,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func deliver(_ meta: SnapshotMeta, frontBundle: String?) {
         switch settings.destination {
+        case .auto:
+            guard let app = AgentTracker.shared.currentTarget() else {
+                // No agent running, or several and none used yet: don't guess.
+                Delivery.copy(meta, format: settings.clipboardFormat, forApp: frontBundle)
+                showAlert("已复制到剪贴板", "没识别到正在用的 AI 应用，请手动粘贴")
+                return
+            }
+            let fmt: ClipboardFormat = settings.clipboardFormat == .auto ? .image : settings.clipboardFormat
+            Delivery.copy(meta, format: fmt, forApp: app.bundleIdentifier)
+            let name = app.localizedName ?? "AI"
+            Delivery.pasteInto(app) { [weak self] ok in
+                if !ok { self?.showAlert("没能切到 \(name)", "快照已在剪贴板，请手动粘贴") }
+            }
         case .clipboard:
             Delivery.copy(meta, format: settings.clipboardFormat, forApp: frontBundle)
         case .claude:
@@ -211,8 +225,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let dest = NSMenuItem(title: "快照目标位置", action: nil, keyEquivalent: "")
         let destMenu = NSMenu()
         let destinations: [(Destination, String)] = [
+            (.auto, "自动：发给最近用的 AI（Claude / Codex / ChatGPT / Antigravity …）"),
             (.clipboard, "复制到剪贴板"),
-            (.claude, "发送到 Claude 桌面版（自动粘贴）"),
+            (.claude, "固定发给 Claude 桌面版"),
             (.saveOnly, "仅保存（供 MCP / CLI 读取）"),
         ]
         for (d, title) in destinations {
@@ -289,6 +304,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let connectMenu = NSMenu()
         connectMenu.addItem(ActionItem("Claude 桌面版…") { [weak self] in self?.connectClient(.claude) })
         connectMenu.addItem(ActionItem("Antigravity（Google 反重力）…") { [weak self] in self?.connectClient(.antigravity) })
+        connectMenu.addItem(ActionItem("Codex…") { [weak self] in self?.connectClient(.codex) })
         connectMenu.addItem(.separator())
         connectMenu.addItem(ActionItem("复制 MCP 配置（其他客户端）") { [weak self] in self?.copyMCPConfig() })
         connect.submenu = connectMenu

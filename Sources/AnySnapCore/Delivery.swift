@@ -68,6 +68,25 @@ public enum Delivery {
         }
     }
 
+    /// Bring `app` forward and press ⌘V only once it is really frontmost, so the paste
+    /// never lands in some other window. Calls back with false if activation failed.
+    public static func pasteInto(_ app: NSRunningApplication, completion: ((Bool) -> Void)? = nil) {
+        app.activate()
+        var tries = 0
+        func check() {
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == app.processIdentifier {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { sendPaste(); completion?(true) }
+            } else if tries < 20 {
+                tries += 1
+                if tries == 8 { app.activate() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { check() }
+            } else {
+                completion?(false)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { check() }
+    }
+
     static func sendPaste() {
         let src = CGEventSource(stateID: .combinedSessionState)
         let vKey: CGKeyCode = 9

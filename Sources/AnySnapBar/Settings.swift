@@ -9,6 +9,7 @@ enum HotkeyKind: String {
 }
 
 enum Destination: String {
+    case auto       // paste into the AI agent used most recently (Claude, Codex, ...)
     case clipboard  // copy, user pastes wherever they want
     case claude     // copy + bring Claude Desktop forward + ⌘V
     case saveOnly   // just store it; agents read it via MCP / CLI
@@ -55,7 +56,14 @@ final class Settings {
     }
 
     var destination: Destination {
-        get { Destination(rawValue: d.string(forKey: "destination") ?? "") ?? .claude }
+        get {
+            // v0.3: the old default (Claude only) becomes "auto" once.
+            if !d.bool(forKey: "migratedDestAuto") {
+                if d.string(forKey: "destination") == Destination.claude.rawValue { d.set(Destination.auto.rawValue, forKey: "destination") }
+                d.set(true, forKey: "migratedDestAuto")
+            }
+            return Destination(rawValue: d.string(forKey: "destination") ?? "") ?? .auto
+        }
         set { d.set(newValue.rawValue, forKey: "destination") }
     }
 

@@ -28,3 +28,9 @@ jobs:
           cat ~/.gemini/config/mcp_config.json
           python3 -c "import json,os;c=json.load(open(os.path.expanduser('~/.gemini/config/mcp_config.json')))['mcpServers'];assert c['other']['command']=='x';assert c['anysnap']['args']==['mcp'];assert c['anysnap']['command'].endswith('Contents/Helpers/anysnap'),c"
           ls ~/.gemini/config/ | grep -q bak-anysnap
+          # connect codex: replaces an old anysnap table, keeps the rest; running twice is idempotent
+          mkdir -p ~/.codex
+          printf 'model = "gpt-5"\n\n[mcp_servers.anysnap]\ncommand = "old"\n\n[mcp_servers.other]\ncommand = "x"\n' > ~/.codex/config.toml
+          $CLI connect codex && $CLI connect codex
+          cat ~/.codex/config.toml
+          python3 -c "import tomllib,os;c=tomllib.load(open(os.path.expanduser('~/.codex/config.toml'),'rb'));s=c['mcp_servers'];assert c['model']=='gpt-5';assert s['other']['command']=='x';assert s['anysnap']['args']==['mcp'];assert s['anysnap']['command'].endswith('Contents/Helpers/anysnap'),c"

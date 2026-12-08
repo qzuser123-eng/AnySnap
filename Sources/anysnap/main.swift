@@ -13,7 +13,7 @@ USAGE
   anysnap list [N]                      List recent snapshots
   anysnap show ID [--json|--context]    Show one snapshot
   anysnap mcp                           Run as an MCP server over stdio
-  anysnap connect claude|antigravity    Add AnySnap to Claude Desktop's or Antigravity's MCP config
+  anysnap connect claude|antigravity|codex    Add AnySnap to that client's MCP config
   anysnap doctor                        Check permissions
 
 Output defaults to a short reference with file paths; --context prints the full markdown,
@@ -89,7 +89,7 @@ case "show":
 case "connect":
     let name = args.count > 1 ? args[1].lowercased() : ""
     guard let client = MCPClient.allCases.first(where: { $0.rawValue == name }) else {
-        printErr("usage: anysnap connect claude|antigravity")
+        printErr("usage: anysnap connect claude|antigravity|codex")
         exit(2)
     }
     // Point the client at the real binary, not a symlink such as ~/.local/bin/anysnap.

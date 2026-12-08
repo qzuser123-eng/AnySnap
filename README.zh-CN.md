@@ -34,7 +34,7 @@ AnySnap 复刻了 Codex 桌面版的**应用快照**功能，并让其他 AI age
 |---|---|---|
 | 快捷键截取最前面的窗口 | ⌘ + ⌘ | 左⌘ + 右⌘（可改） |
 | 截图 + 窗口文字，包括滚动到屏幕外的文本 | ✅ | ✅ |
-| 选择快照发送到哪里 | ✅ | ✅ Claude 桌面版 / 剪贴板 / 仅保存 |
+| 选择快照发送到哪里 | ✅ | ✅ 自动（最近用的 AI）/ Claude 桌面版 / 剪贴板 / 仅保存 |
 | 截取时播放音效 | ✅ | ✅ |
 | Mini 小窗 | ✅ | — |
 | 可用的 AI | Codex / ChatGPT | Claude Desktop、Claude Code（含 DeepSeek 等后端）、Codex，以及任何支持 MCP 或命令行的 agent |
@@ -57,7 +57,7 @@ AnySnap 复刻了 Codex 桌面版的**应用快照**功能，并让其他 AI age
 | Excel / PowerPoint | 当前工作表 / 当前第几张幻灯片 |
 | 代码编辑器 | 光标所在行 |
 
-- 快照目标位置：发送到 Claude 桌面版（输入框里只出现截图，完整文字由 AI 通过 MCP 自动读取）/ 复制到剪贴板 / 仅保存
+- 快照目标位置：**自动**——贴到你最近用的 AI 应用（Claude、Codex、ChatGPT、Antigravity、Cursor、Windsurf），不会贴错窗口 / 固定发送到 Claude 桌面版（输入框里只出现截图，完整文字由 AI 通过 MCP 自动读取）/ 复制到剪贴板 / 仅保存
 
 ## 界面
 
@@ -133,7 +133,7 @@ Windows 上不需要额外授权。托盘菜单和 macOS 菜单栏的选项一�
 
 ## 接入 agent
 
-**一键连接：** 菜单栏图标 →「**连接 AI 客户端（写入 MCP 配置）**」→「**Claude 桌面版**」或「**Antigravity**」，AnySnap 会自动写好配置（先备份原文件）；Windows 版在托盘菜单里，位置一样。也可以在终端运行 `anysnap connect claude` / `anysnap connect antigravity`（Windows：`AnySnap.exe connect …`）。
+**一键连接：** 菜单栏图标 →「**连接 AI 客户端（写入 MCP 配置）**」→「**Claude 桌面版**」「**Antigravity**」或「**Codex**」，AnySnap 会自动写好配置（先备份原文件）；Windows 版在托盘菜单里，位置一样。也可以在终端运行 `anysnap connect claude` / `anysnap connect antigravity` / `anysnap connect codex`（macOS；Windows：`AnySnap.exe connect …`）。
 
 **Claude Desktop**（手动）：编辑 `~/Library/Application Support/Claude/claude_desktop_config.json`，然后 ⌘Q 重启 Claude。也可以运行 `ANYSNAP_ADD_CLAUDE_MCP=1 ./scripts/install.sh` 自动添加（修改前会备份）：
 
