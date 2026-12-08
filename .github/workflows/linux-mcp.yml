@@ -6,6 +6,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# One run at a time: parallel runs used to race uploading the same release asset.
+concurrency:
+  group: linux-mcp-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   docker:
     runs-on: ubuntu-latest
