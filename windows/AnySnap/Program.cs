@@ -4,7 +4,7 @@ namespace AnySnap;
 
 public static class Program
 {
-    public const string Version = "0.3.1";
+    public const string Version = "0.4.0";
 
     const string Usage = """
         AnySnap {0} — app snapshots for AI agents (Windows)
@@ -18,7 +18,9 @@ public static class Program
           AnySnap.exe list [N]
           AnySnap.exe show ID [--json|--context]
           AnySnap.exe connect claude|antigravity|codex
-                                              Add AnySnap to Claude Desktop's or Antigravity's MCP config
+                                              Add AnySnap to that client's MCP config
+          AnySnap.exe update [--yes]           Check GitHub for a newer version (--yes: download and install it)
+          AnySnap.exe version
           AnySnap.exe doctor
 
         Tip: in PowerShell, pipe CLI commands to Out-Host (e.g. `.\AnySnap.exe latest | Out-Host`)
@@ -31,9 +33,9 @@ public static class Program
         Native.SetProcessDpiAwarenessContext(Native.DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         var cmd = args.Length > 0 ? args[0].ToLowerInvariant() : "";
 
-        if (cmd == "")
+        if (cmd == "" || cmd == "--after-update")
         {
-            return TrayApp.Run();
+            return TrayApp.Run(afterUpdate: cmd == "--after-update");
         }
 
         if (cmd == "mcp")
@@ -152,6 +154,32 @@ public static class Program
                 catch (Exception e)
                 {
                     Out.WriteLine("connect failed: " + e.Message);
+                    return 1;
+                }
+            }
+            case "version":
+            case "--version":
+                Out.WriteLine(Version);
+                return 0;
+            case "update":
+            {
+                try
+                {
+                    var rel = Updater.LatestAsync().GetAwaiter().GetResult();
+                    var cur = Updater.CurrentVersion;
+                    if (rel == null) { Out.WriteLine("No Windows download found in the latest release."); return 1; }
+                    Out.WriteLine($"Current version: {cur}");
+                    Out.WriteLine($"Latest release:  {rel.Version} ({rel.PageUrl})");
+                    if (!Updater.IsNewer(rel.Version, cur)) { Out.WriteLine("AnySnap is up to date."); return 0; }
+                    if (!Flag("--yes")) { Out.WriteLine("Update available. Run `AnySnap.exe update --yes` to install it."); return 0; }
+                    if (TrayApp.IsRunning()) Out.WriteLine("Note: quit the AnySnap tray app and start it again after the update.");
+                    var exe = Updater.InstallAsync(rel).GetAwaiter().GetResult();
+                    Out.WriteLine($"Updated to {rel.Version}: {exe}");
+                    return 0;
+                }
+                catch (Exception e)
+                {
+                    Out.WriteLine("update failed: " + e.Message);
                     return 1;
                 }
             }

@@ -21,12 +21,22 @@ public sealed class TrayApp : ApplicationContext
     IntPtr _winEventHook;
     readonly Native.WinEventDelegate _winEventProc;
     int _busy;
+    readonly System.Windows.Forms.Timer _updateTimer;
+    bool _updating;
 
     public static bool IsRunning() => Mutex.TryOpenExisting(MutexName, out var m) && m != null;
 
-    public static int Run()
+    public static int Run(bool afterUpdate = false)
     {
-        using var mutex = new Mutex(true, MutexName, out bool created);
+        var mutex = new Mutex(true, MutexName, out bool created);
+        // After an update the old instance is still quitting: wait for it.
+        for (int i = 0; !created && afterUpdate && i < 50; i++)
+        {
+            mutex.Dispose();
+            Thread.Sleep(200);
+            mutex = new Mutex(true, MutexName, out created);
+        }
+        using var _ = mutex;
         if (!created)
         {
             MessageBox.Show(L.T("AnySnap 已经在运行了（在任务栏右下角的通知区域）。", "AnySnap is already running (see the notification area of the taskbar)."),
@@ -79,6 +89,16 @@ public sealed class TrayApp : ApplicationContext
         _pruneTimer.Start();
 
         UpdateTooltip();
+
+        // Updates: clean up after the last one, then check shortly after start and once a day.
+        Updater.CleanupOld();
+        _updateTimer = new System.Windows.Forms.Timer { Interval = 20 * 1000 };
+        _updateTimer.Tick += (_, _) =>
+        {
+            _updateTimer.Interval = 24 * 60 * 60 * 1000;
+            if (_settings.AutoCheckUpdates) CheckForUpdates(manual: false);
+        };
+        if (Environment.GetEnvironmentVariable("ANYSNAP_NO_UPDATE_CHECK") != "1") _updateTimer.Start();
 
         // For README screenshots / UI tests: open the menu (and its "After capture" submenu) on start.
         if (Environment.GetEnvironmentVariable("ANYSNAP_DEMO_MENU") == "1")
@@ -135,13 +155,13 @@ public sealed class TrayApp : ApplicationContext
     {
         // Called from the keyboard hook: capture the window that has the focus right now.
         var fg = Native.GetForegroundWindow();
-        _ui.Post(_ => Capture(fg), null);
+        _ui.Post(_ => { Feedback(fg); Capture(fg); }, null);
     }
 
     void CaptureFromMenu()
     {
         var target = _lastForeground;
-        _ui.Post(_ => Capture(target), null);
+        _ui.Post(_ => { Feedback(target); Capture(target); }, null);
     }
 
     void Capture(IntPtr preferred)
@@ -168,9 +188,19 @@ public sealed class TrayApp : ApplicationContext
         });
     }
 
+    /// Shutter sound + flash over the window, right when the hotkey is pressed (like Codex).
+    void Feedback(IntPtr hwnd)
+    {
+        if (_busy == 1) return;
+        if (_settings.PlaySound) PlayShutter();
+        if (_settings.Flash)
+        {
+            try { CaptureFlash.Show(hwnd); } catch { }
+        }
+    }
+
     void Deliver(SnapshotMeta meta, string targetProcess)
     {
-        if (_settings.PlaySound) PlayShutter();
         switch (_settings.Destination)
         {
             case Destination.Auto:
@@ -214,15 +244,95 @@ public sealed class TrayApp : ApplicationContext
         }
     }
 
+    static SoundPlayer? _shutter;
+
     static void PlayShutter()
     {
         try
         {
-            var wav = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media", "Windows Notify System Generic.wav");
-            if (File.Exists(wav)) new SoundPlayer(wav).Play();
-            else SystemSounds.Asterisk.Play();
+            if (_shutter == null)
+            {
+                var s = typeof(TrayApp).Assembly.GetManifestResourceStream("shutter.wav");
+                if (s == null) { SystemSounds.Asterisk.Play(); return; }
+                _shutter = new SoundPlayer(s);
+                _shutter.Load();
+            }
+            _shutter.Play();
         }
         catch { }
+    }
+
+    // ---- updates ----
+
+    void CheckForUpdates(bool manual)
+    {
+        if (_updating) return;
+        Task.Run(async () =>
+        {
+            Updater.Release? rel = null;
+            string? error = null;
+            try { rel = await Updater.LatestAsync(); }
+            catch (Exception e) { error = e.Message; }
+            _ui.Post(_ => OnUpdateInfo(rel, error, manual), null);
+        });
+    }
+
+    void OnUpdateInfo(Updater.Release? rel, string? error, bool manual)
+    {
+        var current = Updater.CurrentVersion;
+        if (error != null || rel == null)
+        {
+            if (manual) MessageBox.Show(L.T("检查更新失败：", "Could not check for updates: ") + (error ?? "no Windows download in the latest release"),
+                "AnySnap", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        if (!Updater.IsNewer(rel.Version, current))
+        {
+            if (manual) MessageBox.Show(L.T($"已经是最新版本（{current}）。", $"AnySnap is up to date ({current})."),
+                "AnySnap", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+        if (!manual && rel.Version == _settings.SkippedVersion) return;
+
+        var update = new TaskDialogButton(L.T("立即更新", "Update now"));
+        var later = new TaskDialogButton(L.T("以后再说", "Later"));
+        var skip = new TaskDialogButton(L.T("跳过这个版本", "Skip this version"));
+        var page = new TaskDialogPage
+        {
+            Caption = "AnySnap",
+            Heading = L.T($"AnySnap {rel.Version} 可以更新了（当前 {current}）", $"AnySnap {rel.Version} is available (you have {current})"),
+            Text = Updater.ShortNotes(rel.Notes),
+            Buttons = { update, later, skip },
+            DefaultButton = update,
+            Icon = TaskDialogIcon.Information,
+        };
+        var choice = TaskDialog.ShowDialog(page);
+        if (choice == skip) { _settings.SkippedVersion = rel.Version; _settings.Save(); return; }
+        if (choice != update) return;
+
+        _updating = true;
+        Balloon(L.T($"正在下载 AnySnap {rel.Version}…", $"Downloading AnySnap {rel.Version}…"), ToolTipIcon.Info);
+        Task.Run(async () =>
+        {
+            try
+            {
+                var exe = await Updater.InstallAsync(rel);
+                _ui.Post(_ =>
+                {
+                    Process.Start(new ProcessStartInfo(exe, "--after-update") { UseShellExecute = false });
+                    ExitThread();
+                }, null);
+            }
+            catch (Exception e)
+            {
+                _ui.Post(_ =>
+                {
+                    _updating = false;
+                    MessageBox.Show(L.T("更新失败：", "Update failed: ") + e.Message + L.T("\n\n可以到 GitHub 手动下载：", "\n\nYou can download it from GitHub: ") + rel.PageUrl,
+                        "AnySnap", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }, null);
+            }
+        });
     }
 
     // ---- menu ----
@@ -322,6 +432,7 @@ public sealed class TrayApp : ApplicationContext
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(Item(L.T("包含截图", "Include screenshot"), () => { _settings.IncludeScreenshot = !_settings.IncludeScreenshot; _settings.Save(); }, _settings.IncludeScreenshot));
         menu.Items.Add(Item(L.T("播放音效", "Play sound"), () => { _settings.PlaySound = !_settings.PlaySound; _settings.Save(); }, _settings.PlaySound));
+        menu.Items.Add(Item(L.T("截图时闪一下", "Flash the captured window"), () => { _settings.Flash = !_settings.Flash; _settings.Save(); }, _settings.Flash));
         bool startup = IsStartupEnabled();
         menu.Items.Add(Item(L.T("开机时启动", "Start with Windows"), () => SetStartup(!startup), startup));
 
@@ -338,6 +449,10 @@ public sealed class TrayApp : ApplicationContext
         }));
         menu.Items.Add(connect);
         menu.Items.Add(new ToolStripSeparator());
+        var upd = new ToolStripMenuItem(L.T($"更新（当前 {Program.Version}）", $"Updates (you have {Program.Version})"));
+        upd.DropDownItems.Add(Item(L.T("检查更新…", "Check for updates…"), () => CheckForUpdates(manual: true), enabled: !_updating));
+        upd.DropDownItems.Add(Item(L.T("自动检查更新", "Check automatically"), () => { _settings.AutoCheckUpdates = !_settings.AutoCheckUpdates; _settings.Save(); }, _settings.AutoCheckUpdates));
+        menu.Items.Add(upd);
         menu.Items.Add(Item(L.T("退出 AnySnap", "Quit AnySnap"), ExitThread));
     }
 

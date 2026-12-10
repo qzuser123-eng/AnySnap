@@ -23,6 +23,10 @@ public sealed class Settings
     [JsonConverter(typeof(JsonStringEnumConverter))] public ClipboardFormat ClipboardFormat { get; set; } = ClipboardFormat.Auto;
     public bool IncludeScreenshot { get; set; } = true;
     public bool PlaySound { get; set; } = true;
+    /// Flash over the captured window, like Codex.
+    public bool Flash { get; set; } = true;
+    public bool AutoCheckUpdates { get; set; } = true;
+    public string? SkippedVersion { get; set; }
     public bool WelcomeShown { get; set; }
     /// Process name of the AI agent used most recently (for Destination.Auto).
     public string? LastAgent { get; set; }

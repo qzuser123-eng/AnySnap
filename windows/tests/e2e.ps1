@@ -167,6 +167,8 @@ foreach ($b in $browsers) {
 # 5. Tray app + hotkey (left Ctrl + right Ctrl) on Notepad
 $trayHome = Join-Path $work 'tray-snapshots'
 $env:ANYSNAP_HOME = $trayHome
+$env:ANYSNAP_NO_UPDATE_CHECK = '1'
+$env:ANYSNAP_FLASH_HOLD = '2500'     # keep the capture flash up long enough to photograph it
 Start-Process -FilePath $Exe
 Start-Sleep -Seconds 4
 $tray = Get-Process -Name 'AnySnap' -ErrorAction SilentlyContinue
@@ -176,6 +178,17 @@ if ($np) { [W]::Front($np.MainWindowHandle); Start-Sleep -Seconds 1 }
 Check 'notepad in front before hotkey' ([W]::ForegroundPid() -eq $np.Id) ("fg pid=" + [W]::ForegroundPid())
 [System.Windows.Forms.Clipboard]::Clear()
 [W]::LeftRightCtrl()
+Start-Sleep -Milliseconds 700
+try {
+    # Photograph the flash over Notepad
+    $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $fb = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+    $fg = [System.Drawing.Graphics]::FromImage($fb)
+    $fg.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+    $fb.Save((Join-Path $Out 'flash.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+    $fg.Dispose(); $fb.Dispose()
+} catch { Write-Host "flash screenshot failed: $_" }
+Check 'flash: Notepad keeps the focus' ([W]::ForegroundPid() -eq $np.Id) ("fg pid=" + [W]::ForegroundPid())
 Start-Sleep -Seconds 8
 $snaps = @(Get-ChildItem $trayHome -Directory -ErrorAction SilentlyContinue)
 Check 'hotkey: snapshot written' ($snaps.Count -ge 1) ("count=" + $snaps.Count)
@@ -239,6 +252,25 @@ Check 'connect codex: anysnap entry' ($toml.Contains("command = `"$escExe`"") -a
 Check 'connect codex: old entry replaced, once' (-not $toml.Contains('"old"') -and ([regex]::Matches($toml, '\[mcp_servers\.anysnap\]').Count -eq 1))
 Check 'connect codex: other settings kept' ($toml.Contains('model = "gpt-5"') -and $toml.Contains('[mcp_servers.other]'))
 Check 'connect codex: backup written' (@(Get-ChildItem (Split-Path $cxCfg) -Filter 'config.toml.bak-anysnap-*').Count -ge 1)
+
+# 6d. update: a copy that pretends to be 0.0.1 downloads the latest release and replaces itself
+$updDir = Join-Path $work 'update-test'
+New-Item -ItemType Directory -Force -Path $updDir | Out-Null
+$updExe = Join-Path $updDir 'AnySnap.exe'
+Copy-Item $Exe $updExe -Force
+$env:ANYSNAP_FAKE_VERSION = '0.0.1'
+$chk = & $updExe update | Out-String
+Check 'update: newer release found' ($chk -match 'Update available') ($chk.Trim() -replace "\s+", " ")
+$upd = & $updExe update --yes | Out-String
+Remove-Item Env:ANYSNAP_FAKE_VERSION
+$newVer = (Get-Item $updExe).VersionInfo.ProductVersion
+$latestTag = ($chk -split "`n" | Where-Object { $_ -match 'Latest release:' }) -replace '.*Latest release:\s+(\S+).*', '$1'
+Check 'update: exe replaced by the release' ($newVer -like "$($latestTag.Trim())*") ("now $newVer, latest $latestTag; " + ($upd.Trim() -replace "\s+", " "))
+Check 'update: old exe kept aside' (Test-Path "$updExe.old")
+$ver = & $updExe doctor | Out-String
+Check 'update: new exe runs' ($ver -match ("AnySnap " + [regex]::Escape($latestTag.Trim()))) (($ver.Trim() -split "`n" | Select-Object -First 1))
+$same = & $Exe update | Out-String
+Check 'update: this build is up to date' ($same -match 'up to date') ($same.Trim() -replace "\s+", " ")
 
 # 7. Desktop screenshot for a visual check of the tray icon / state
 try {
