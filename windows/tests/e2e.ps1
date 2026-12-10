@@ -164,6 +164,33 @@ foreach ($b in $browsers) {
     Start-Sleep -Seconds 1
 }
 
+# 4b. Update leftovers are cleaned up when the tray app starts (and again 15 s later)
+$cleanDir = Join-Path $work 'cleanup-test'
+New-Item -ItemType Directory -Force -Path $cleanDir | Out-Null
+$cleanExe = Join-Path $cleanDir 'AnySnap.exe'
+Copy-Item $Exe $cleanExe -Force
+$oldExe = "$cleanExe.old"
+Copy-Item $Exe $oldExe -Force
+$tmpLeft = Join-Path $env:TEMP 'AnySnap-update-leftover-test'
+New-Item -ItemType Directory -Force -Path $tmpLeft | Out-Null
+'x' | Set-Content (Join-Path $tmpLeft 'AnySnap.exe')
+# The "old version" is still running (like right after an update), so its file is locked.
+$psi = New-Object System.Diagnostics.ProcessStartInfo $oldExe, 'mcp'
+$psi.UseShellExecute = $false; $psi.RedirectStandardInput = $true; $psi.RedirectStandardOutput = $true
+$oldProc = [System.Diagnostics.Process]::Start($psi)
+Start-Sleep -Seconds 1
+$env:ANYSNAP_HOME = Join-Path $work 'cleanup-snapshots'
+$env:ANYSNAP_NO_UPDATE_CHECK = '1'
+$cleanTray = Start-Process -FilePath $cleanExe -PassThru
+Start-Sleep -Seconds 5
+Check 'cleanup: temp download folder removed at start' (-not (Test-Path $tmpLeft))
+Check 'cleanup: locked old exe survives the first try' (Test-Path $oldExe) ("old process running: " + (-not $oldProc.HasExited))
+$oldProc.Kill(); $oldProc.WaitForExit(5000) | Out-Null
+Start-Sleep -Seconds 15
+Check 'cleanup: old exe removed by the retry 15 s later' (-not (Test-Path $oldExe))
+Stop-Process -Id $cleanTray.Id -Force -ErrorAction SilentlyContinue
+Start-Sleep -Seconds 1
+
 # 5. Tray app + hotkey (left Ctrl + right Ctrl) on Notepad
 $trayHome = Join-Path $work 'tray-snapshots'
 $env:ANYSNAP_HOME = $trayHome
