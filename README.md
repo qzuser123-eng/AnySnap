@@ -35,7 +35,8 @@ AnySnap reproduces the **App Snapshot** feature of the Codex app and makes it av
 | Hotkey to capture the frontmost window | ⌘ + ⌘ | Left ⌘ + right ⌘ (configurable) |
 | Screenshot + window text, including text scrolled off-screen | ✅ | ✅ |
 | Choose where snapshots are sent | ✅ | ✅ Auto (the AI app you used last) / Claude Desktop / clipboard / save only |
-| Shutter sound | ✅ | ✅ |
+| Shutter sound + flash over the captured window | ✅ | ✅ |
+| Updates itself | ✅ | ✅ Checks GitHub daily, one click to install |
 | "Mini" window | ✅ | — |
 | Works with | Codex / ChatGPT | Claude Desktop, Claude Code (any backend, e.g. DeepSeek), Codex, ChatGPT, Google Antigravity, Cursor, Windsurf, and any agent that supports MCP or a CLI |
 
@@ -43,7 +44,7 @@ AnySnap reproduces the **App Snapshot** feature of the Codex app and makes it av
 
 ## Features
 
-- Press **left ⌘ + right ⌘** (configurable) to capture the frontmost window, with an optional shutter sound
+- Press **left ⌘ + right ⌘** (configurable) to capture the frontmost window; like Codex, the captured window **flashes** and a shutter sound plays, so you see exactly what was taken
 - Besides the screenshot, reads the window's **full text, including content scrolled off-screen**; falls back to OCR when Accessibility permission is not available
 - Records context a screenshot can't show:
 
@@ -57,6 +58,7 @@ AnySnap reproduces the **App Snapshot** feature of the Codex app and makes it av
 | Excel / PowerPoint | Active sheet / current slide |
 | Code editors | Cursor line |
 
+- **Updates itself**: checks GitHub once a day (menu → Updates); a macOS update is installed only if it is signed with AnySnap's release certificate, so your permissions stay
 - Where snapshots go: **auto** — pasted into the AI app you used most recently (Claude, Codex, ChatGPT, Antigravity, Cursor, Windsurf), never into some other window / send to Claude Desktop (only the screenshot appears in the chat box; the AI fetches the full text through MCP automatically) / copy to clipboard / save only
 
 ## Screenshots
