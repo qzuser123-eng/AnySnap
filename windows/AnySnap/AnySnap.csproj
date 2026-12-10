@@ -12,7 +12,7 @@
     <RootNamespace>AnySnap</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>AnySnap.ico</ApplicationIcon>
-    <Version>0.4.0</Version>
+    <Version>0.4.1</Version>
     <Product>AnySnap</Product>
     <Company>qzuser</Company>
     <Copyright>MIT © 2026 qzuser</Copyright>

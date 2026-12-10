@@ -4,7 +4,7 @@ namespace AnySnap;
 
 public static class Program
 {
-    public const string Version = "0.4.0";
+    public const string Version = "0.4.1";
 
     const string Usage = """
         AnySnap {0} — app snapshots for AI agents (Windows)
