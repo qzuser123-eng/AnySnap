@@ -140,6 +140,30 @@ public enum Updater {
         try? xattr.run(); xattr.waitUntilExit()
     }
 
+    /// Removes leftovers of an interrupted update next to the app (".AnySnap-old-*.app",
+    /// ".AnySnap-update-*.app", ".AnySnap-*.zip", ".AnySnap-new"). Called at launch.
+    @discardableResult
+    public static func cleanupLeftovers(near appURL: URL = Bundle.main.bundleURL) -> [String] {
+        let fm = FileManager.default
+        let dir = appURL.deletingLastPathComponent()
+        guard let names = try? fm.contentsOfDirectory(atPath: dir.path) else { return [] }
+        var removed: [String] = []
+        for n in names where n.hasPrefix(".AnySnap-") {
+            let isLeftover = n.hasPrefix(".AnySnap-old-") || n.hasPrefix(".AnySnap-update-")
+                || n == ".AnySnap-new" || n.hasSuffix(".zip")
+            guard isLeftover else { continue }
+            let u = dir.appendingPathComponent(n)
+            if u.standardizedFileURL == appURL.standardizedFileURL { continue }
+            if (try? fm.removeItem(at: u)) != nil { removed.append(n) }
+        }
+        // Temporary download folders from earlier runs.
+        let tmp = fm.temporaryDirectory
+        for n in (try? fm.contentsOfDirectory(atPath: tmp.path)) ?? [] where n.hasPrefix("AnySnap-update-") {
+            try? fm.removeItem(at: tmp.appendingPathComponent(n))
+        }
+        return removed
+    }
+
     public static func shortNotes(_ notes: String, max: Int = 600) -> String {
         var s = notes.replacingOccurrences(of: "\r", with: "").replacingOccurrences(of: "**", with: "")
             .replacingOccurrences(of: "`", with: "").trimmingCharacters(in: .whitespacesAndNewlines)

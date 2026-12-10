@@ -50,6 +50,8 @@ jobs:
           ANYSNAP_FAKE_VERSION=0.0.1 "$OLD" update | tee chk.txt
           grep -q "Update available" chk.txt
           LATEST=$(awk '/Latest release:/ {print $3}' chk.txt)
+          # leftovers of an "interrupted" update must be cleaned up
+          mkdir -p "$RUNNER_TEMP/upd/.AnySnap-old-test.app" && touch "$RUNNER_TEMP/upd/.AnySnap-v0.0.1-macOS.zip"
           ANYSNAP_FAKE_VERSION=0.0.1 "$OLD" update --yes
           NEW=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$RUNNER_TEMP/upd/AnySnap.app/Contents/Info.plist")
           echo "installed $NEW, latest $LATEST"
@@ -57,4 +59,4 @@ jobs:
           codesign -dvv "$RUNNER_TEMP/upd/AnySnap.app" 2>&1 | grep "Authority=AnySnap Release"
           $CLI verify-app "$RUNNER_TEMP/upd/AnySnap.app"
           ls -a "$RUNNER_TEMP/upd"
-          test "$(ls -a "$RUNNER_TEMP/upd" | grep -c AnySnap)" = 1
+          test "$(ls -a "$RUNNER_TEMP/upd" | grep -c AnySnap)" = 1   # only AnySnap.app is left

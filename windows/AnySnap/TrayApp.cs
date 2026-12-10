@@ -92,6 +92,10 @@ public sealed class TrayApp : ApplicationContext
 
         // Updates: clean up after the last one, then check shortly after start and once a day.
         Updater.CleanupOld();
+        // Right after an update the old exe may still be quitting: try again a bit later.
+        var cleanup = new System.Windows.Forms.Timer { Interval = 15000 };
+        cleanup.Tick += (_, _) => { cleanup.Stop(); cleanup.Dispose(); Updater.CleanupOld(); };
+        cleanup.Start();
         _updateTimer = new System.Windows.Forms.Timer { Interval = 20 * 1000 };
         _updateTimer.Tick += (_, _) =>
         {

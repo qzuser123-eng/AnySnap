@@ -135,6 +135,7 @@ case "update":
             guard yes else { print("Update available. Run `anysnap update --yes` to install it."); return }
             guard appURL.pathExtension == "app" else { printErr("Not inside AnySnap.app; pass --app PATH"); box.code = 1; return }
             try await Updater.install(rel, over: appURL)
+            Updater.cleanupLeftovers(near: appURL)
             print("Updated to \(rel.version): \(appURL.path)")
             print("Restart AnySnap (menu bar → 退出 AnySnap, then open it again).")
         } catch {

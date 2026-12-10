@@ -41,6 +41,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
 
         AgentTracker.shared.start()
+        // Leftovers of an earlier update (old app copy, downloads) go away on every launch.
+        DispatchQueue.global(qos: .utility).async { Updater.cleanupLeftovers() }
         // Updates: check shortly after launch, then once a day.
         if ProcessInfo.processInfo.environment["ANYSNAP_NO_UPDATE_CHECK"] != "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in self?.autoCheckForUpdates() }

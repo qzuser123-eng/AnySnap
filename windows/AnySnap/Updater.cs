@@ -114,13 +114,20 @@ public static class Updater
         }
     }
 
-    /// Removes AnySnap.exe.old left by an update (it was still running then).
+    /// Removes what an update leaves behind: AnySnap.exe.old (it was still running then)
+    /// and temporary download folders. Called at every start of the tray app.
     public static void CleanupOld()
     {
         try
         {
             var old = Environment.ProcessPath + ".old";
             if (File.Exists(old)) File.Delete(old);
+        }
+        catch { }
+        try
+        {
+            foreach (var d in Directory.GetDirectories(Path.GetTempPath(), "AnySnap-update-*"))
+                try { Directory.Delete(d, true); } catch { }
         }
         catch { }
     }
