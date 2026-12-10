@@ -1,1 +1,1 @@
-public let AnySnapVersion = "0.4.2"
+public let AnySnapVersion = "0.4.3"
