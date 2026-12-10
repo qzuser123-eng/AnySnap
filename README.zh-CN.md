@@ -19,7 +19,7 @@
   <a href="https://github.com/qzuser123-eng/AnySnap/actions/workflows/windows.yml"><img src="https://github.com/qzuser123-eng/AnySnap/actions/workflows/windows.yml/badge.svg" alt="Windows tests"></a>
 </p>
 
-给 Claude Desktop、Claude Code（包括接 DeepSeek 等后端）、Google Antigravity（反重力）、Codex 等 agent 用的「应用快照」工具，功能对标 Codex 的 App Snapshot。支持 macOS，也有 [Windows 版](#windows-版预览)。
+给 Claude Desktop、Claude Code（包括接 DeepSeek 等后端）、Google Antigravity（反重力）、Codex 等 agent 用的「应用快照」工具，功能对标 Codex 的 App Snapshot。支持 macOS，也有 [Windows 版](#windows-版预览)。同时开着好几个 AI 应用时，截图自动发给你最近用的那个，不会贴错窗口。
 
 <p align="center"><img src="docs/images/demo.gif" width="760" alt="AnySnap 演示：截取窗口，agent 读到了屏幕外的内容"></p>
 
@@ -37,7 +37,7 @@ AnySnap 复刻了 Codex 桌面版的**应用快照**功能，并让其他 AI age
 | 选择快照发送到哪里 | ✅ | ✅ 自动（最近用的 AI）/ Claude 桌面版 / 剪贴板 / 仅保存 |
 | 截取时播放音效 | ✅ | ✅ |
 | Mini 小窗 | ✅ | — |
-| 可用的 AI | Codex / ChatGPT | Claude Desktop、Claude Code（含 DeepSeek 等后端）、Codex，以及任何支持 MCP 或命令行的 agent |
+| 可用的 AI | Codex / ChatGPT | Claude Desktop、Claude Code（含 DeepSeek 等后端）、Codex、ChatGPT、Google Antigravity、Cursor、Windsurf，以及任何支持 MCP 或命令行的 agent |
 
 > AnySnap 是独立项目，与 OpenAI 无关，也未获其认可。Codex 和 ChatGPT 是 OpenAI 的商标。
 
@@ -62,12 +62,12 @@ AnySnap 复刻了 Codex 桌面版的**应用快照**功能，并让其他 AI age
 ## 界面
 
 <p align="center"><img src="docs/images/menu-destination.png" width="760" alt="AnySnap 菜单：快照目标位置"></p>
-<p align="center"><sub>菜单栏菜单：选择快照发送到哪里</sub></p>
+<p align="center"><sub>菜单栏菜单：选择快照发送到哪里（默认「自动」：发给最近用的 AI）</sub></p>
 
 <p align="center"><img src="docs/images/menu-recent.png" width="760" alt="AnySnap 菜单：最近快照与保留时间"></p>
 <p align="center"><sub>最近快照、快照保留时间（默认 3 天）和一键清空</sub></p>
 
-<p align="center"><img src="docs/images/windows-tray-menu-zh.png" width="560" alt="Windows 版 AnySnap 托盘菜单"></p>
+<p align="center"><img src="docs/images/windows-tray-menu-zh.png" width="640" alt="Windows 版 AnySnap 托盘菜单"></p>
 <p align="center"><sub>Windows 版：托盘菜单（自动化测试时在 Windows 上截的真实界面）</sub></p>
 
 ## 工作方式
@@ -76,6 +76,8 @@ AnySnap 复刻了 Codex 桌面版的**应用快照**功能，并让其他 AI age
 ┌────────────── AnySnap.app（菜单栏）──────────────┐
 │ 全局快捷键 → 截取前台窗口 → 保存快照 → 按目标位置分发 │
 └──────────────────────────────────────────────────┘
+          │ 分发（自动）：把截图贴进你最近用的 AI 应用
+          │   （Claude / Codex / ChatGPT / Antigravity / Cursor / Windsurf）
           │ ~/Library/Application Support/AnySnap/snapshots/<id>/
           │   screenshot.png / context.md / meta.json
           ▼
@@ -121,15 +123,15 @@ AnySnap 也能在 **Windows 10 / 11**（x64 和 ARM64）上运行，是一个托
 
 1. 从 [最新版本](https://github.com/qzuser123-eng/AnySnap/releases/latest) 下载 `AnySnap-<版本>-Windows-x64.zip`（ARM 电脑选 `-arm64`），把 `AnySnap.exe` 解压到一个固定的文件夹，比如 `%LOCALAPPDATA%\Programs\AnySnap`。
 2. 运行它。这个 exe 没有代码签名，SmartScreen 可能会提示：点「**更多信息 → 仍要运行**」。AnySnap 会出现在任务栏右下角的通知区域（可能收在 **^** 箭头里）。
-3. 右键托盘图标 →「**连接到 Claude 桌面版（写入 MCP 配置）…**」，然后完全退出 Claude 桌面版再重新打开。其他 agent 用「复制 MCP 配置」，或者：
+3. 右键托盘图标 →「**连接 AI 客户端（写入 MCP 配置）**」→「**Claude 桌面版**」「**Antigravity**」或「**Codex**」，然后重启对应的应用（也可以运行 `AnySnap.exe connect claude|antigravity|codex`）。其他 agent 用「复制 MCP 配置」，或者：
    ```powershell
    claude mcp add -s user anysnap -- "$env:LOCALAPPDATA\Programs\AnySnap\AnySnap.exe" mcp
    codex mcp add anysnap -- "$env:LOCALAPPDATA\Programs\AnySnap\AnySnap.exe" mcp
    ```
 
-Windows 上不需要额外授权。托盘菜单和 macOS 菜单栏的选项一样（快照目标位置、剪贴板格式、快捷键（可自定义）、保留天数、开机启动）。快照存放在 `%LOCALAPPDATA%\AnySnap\snapshots`。
+Windows 上不需要额外授权。托盘菜单和 macOS 菜单栏的选项一样（快照目标位置——默认「自动」，贴进你最近用的 AI、剪贴板格式、快捷键（可自定义）、保留天数、开机启动）。快照存放在 `%LOCALAPPDATA%\AnySnap\snapshots`。
 
-能读取的内容：记事本等编辑器的完整文档；Chrome / Edge 的整个网页、网址和标签页；文件资源管理器当前文件夹和选中文件的完整路径；读不到文字的窗口用 OCR 识别。每次改动都会在 GitHub Actions 的 Windows 机器上自动测试（记事本、资源管理器、Edge、Chrome、快捷键、剪贴板、MCP）；但真实用户用得还不多，欢迎 [反馈](https://github.com/qzuser123-eng/AnySnap/issues)。Windows 上暂不支持：终端的当前目录、Office 文档详情。
+能读取的内容：记事本等编辑器的完整文档；Chrome / Edge 的整个网页、网址和标签页；文件资源管理器当前文件夹和选中文件的完整路径；读不到文字的窗口用 OCR 识别。每次改动都会在 GitHub Actions 的 Windows 机器上自动测试（记事本、资源管理器、Edge、Chrome、快捷键、剪贴板、自动发给 AI、MCP）；但真实用户用得还不多，欢迎 [反馈](https://github.com/qzuser123-eng/AnySnap/issues)。Windows 上暂不支持：终端的当前目录、Office 文档详情。
 
 ## 接入 agent
 
