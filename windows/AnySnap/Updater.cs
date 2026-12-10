@@ -24,6 +24,9 @@ public static class Updater
         var h = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         h.DefaultRequestHeaders.UserAgent.ParseAdd("AnySnap/" + Program.Version);
         h.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        // CI runners share IPs and hit GitHub's anonymous rate limit; they pass a token.
+        if (Environment.GetEnvironmentVariable("ANYSNAP_GITHUB_TOKEN") is { Length: > 0 } t)
+            h.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", t);
         return h;
     }
 
@@ -44,9 +47,12 @@ public static class Updater
     public static async Task<Release?> LatestAsync()
     {
         using var http = Http();
-        var json = await http.GetStringAsync($"https://api.github.com/repos/{Repo}/releases/latest");
+        using var resp = await http.GetAsync($"https://api.github.com/repos/{Repo}/releases/latest");
+        var json = await resp.Content.ReadAsStringAsync();
         using var doc = JsonDocument.Parse(json);
         var r = doc.RootElement;
+        if (!r.TryGetProperty("tag_name", out _))
+            throw new HttpRequestException("GitHub: " + (r.TryGetProperty("message", out var m) ? m.GetString() : resp.StatusCode.ToString()));
         var tag = r.GetProperty("tag_name").GetString() ?? "";
         foreach (var a in r.GetProperty("assets").EnumerateArray())
         {

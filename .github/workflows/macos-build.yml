@@ -35,6 +35,8 @@ jobs:
           cat ~/.codex/config.toml
           python3 -c "import tomllib,os;c=tomllib.load(open(os.path.expanduser('~/.codex/config.toml'),'rb'));s=c['mcp_servers'];assert c['model']=='gpt-5';assert s['other']['command']=='x';assert s['anysnap']['args']==['mcp'];assert s['anysnap']['command'].endswith('Contents/Helpers/anysnap'),c"
       - name: Update test (real download of the latest release)
+        env:
+          ANYSNAP_GITHUB_TOKEN: ${{ github.token }}
         run: |
           CLI=build/AnySnap.app/Contents/Helpers/anysnap
           $CLI version

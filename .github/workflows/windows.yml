@@ -42,6 +42,8 @@ jobs:
         id: e2e
         shell: powershell
         continue-on-error: true
+        env:
+          ANYSNAP_GITHUB_TOKEN: ${{ github.token }}
         run: powershell -NoProfile -ExecutionPolicy Bypass -File windows/tests/e2e.ps1 -Exe out/win-x64/AnySnap.exe -Out test-results
 
       - name: Publish test results (screenshots + captured text) when a test failed

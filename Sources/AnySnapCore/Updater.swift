@@ -20,13 +20,14 @@ public enum Updater {
     }
 
     public enum UpdateError: LocalizedError {
-        case noAsset, badArchive, signature(String), notWritable(String)
+        case noAsset, badArchive, signature(String), notWritable(String), api(String)
         public var errorDescription: String? {
             switch self {
             case .noAsset: return "The latest release has no macOS download."
             case .badArchive: return "AnySnap.app was not found in the download."
             case .signature(let s): return "The download is not signed by AnySnap's release certificate (\(s))."
             case .notWritable(let p): return "Can't replace \(p): no write access."
+            case .api(let m): return "GitHub: \(m)"
             }
         }
     }
@@ -54,14 +55,19 @@ public enum Updater {
         var r = URLRequest(url: url, timeoutInterval: 60)
         r.setValue("AnySnap/\(AnySnapVersion)", forHTTPHeaderField: "User-Agent")
         r.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        // CI runners share IPs and hit GitHub's anonymous rate limit; they pass a token.
+        if let t = ProcessInfo.processInfo.environment["ANYSNAP_GITHUB_TOKEN"], !t.isEmpty, url.host == "api.github.com" {
+            r.setValue("Bearer \(t)", forHTTPHeaderField: "Authorization")
+        }
         return r
     }
 
     public static func latest() async throws -> Release {
         let url = URL(string: "https://api.github.com/repos/\(repo)/releases/latest")!
         let (data, _) = try await URLSession.shared.data(for: request(url))
-        guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let tag = obj["tag_name"] as? String,
+        guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw UpdateError.api("unexpected response") }
+        if obj["tag_name"] == nil, let m = obj["message"] as? String { throw UpdateError.api(m) }
+        guard let tag = obj["tag_name"] as? String,
               let assets = obj["assets"] as? [[String: Any]] else { throw UpdateError.noAsset }
         guard let asset = assets.first(where: { ($0["name"] as? String)?.hasSuffix("-macOS.zip") == true }),
               let s = asset["browser_download_url"] as? String, let assetURL = URL(string: s) else { throw UpdateError.noAsset }
