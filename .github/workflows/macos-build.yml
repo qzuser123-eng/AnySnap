@@ -34,3 +34,25 @@ jobs:
           $CLI connect codex && $CLI connect codex
           cat ~/.codex/config.toml
           python3 -c "import tomllib,os;c=tomllib.load(open(os.path.expanduser('~/.codex/config.toml'),'rb'));s=c['mcp_servers'];assert c['model']=='gpt-5';assert s['other']['command']=='x';assert s['anysnap']['args']==['mcp'];assert s['anysnap']['command'].endswith('Contents/Helpers/anysnap'),c"
+      - name: Update test (real download of the latest release)
+        run: |
+          CLI=build/AnySnap.app/Contents/Helpers/anysnap
+          $CLI version
+          # This ad-hoc CI build must be rejected by the signature check
+          if $CLI verify-app build/AnySnap.app; then echo "ad-hoc build was accepted"; exit 1; fi
+          $CLI update | tee up.txt
+          grep -q "up to date" up.txt
+          # A copy pretending to be 0.0.1 installs the latest release over itself
+          mkdir -p "$RUNNER_TEMP/upd" && cp -R build/AnySnap.app "$RUNNER_TEMP/upd/"
+          OLD="$RUNNER_TEMP/upd/AnySnap.app/Contents/Helpers/anysnap"
+          ANYSNAP_FAKE_VERSION=0.0.1 "$OLD" update | tee chk.txt
+          grep -q "Update available" chk.txt
+          LATEST=$(awk '/Latest release:/ {print $3}' chk.txt)
+          ANYSNAP_FAKE_VERSION=0.0.1 "$OLD" update --yes
+          NEW=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$RUNNER_TEMP/upd/AnySnap.app/Contents/Info.plist")
+          echo "installed $NEW, latest $LATEST"
+          test "$NEW" = "$LATEST"
+          codesign -dvv "$RUNNER_TEMP/upd/AnySnap.app" 2>&1 | grep "Authority=AnySnap Release"
+          $CLI verify-app "$RUNNER_TEMP/upd/AnySnap.app"
+          ls -a "$RUNNER_TEMP/upd"
+          test "$(ls -a "$RUNNER_TEMP/upd" | grep -c AnySnap)" = 1

@@ -28,6 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var brokerTimer: Timer?
     private var pruneTimer: Timer?
     private var servingRequest = false
+    private var updateTimer: Timer?
+    private var updating = false
 
     // MARK: lifecycle
 
@@ -39,6 +41,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem.menu = menu
 
         AgentTracker.shared.start()
+        // Updates: check shortly after launch, then once a day.
+        if ProcessInfo.processInfo.environment["ANYSNAP_NO_UPDATE_CHECK"] != "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in self?.autoCheckForUpdates() }
+            updateTimer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in
+                self?.autoCheckForUpdates()
+            }
+        }
         hotkeys.onTrigger = { [weak self] in self?.capture() }
         restartHotkeys()
 
@@ -82,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var opts = CaptureOptions()
         opts.includeScreenshot = settings.includeScreenshot
         if settings.playSound { Self.playCaptureSound() }
+        if settings.flash, let f = CaptureFlash.frontWindowFrame() { CaptureFlash.show(cgFrame: f) }
         setIcon("ellipsis.circle")
         let options = opts
 
@@ -148,6 +158,77 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Delivery.activateAndPaste(bundleID: Delivery.claudeBundleID)
         case .saveOnly:
             break
+        }
+    }
+
+    // MARK: updates
+
+    private func autoCheckForUpdates() {
+        if settings.autoCheckUpdates { checkForUpdates(manual: false) }
+    }
+
+    func checkForUpdates(manual: Bool) {
+        guard !updating else { return }
+        Task {
+            do {
+                let rel = try await Updater.latest()
+                await MainActor.run { self.offerUpdate(rel, manual: manual) }
+            } catch {
+                if manual {
+                    await MainActor.run { self.showAlert("检查更新失败", error.localizedDescription) }
+                }
+            }
+        }
+    }
+
+    private func offerUpdate(_ rel: Updater.Release, manual: Bool) {
+        let current = Updater.currentVersion
+        guard Updater.isNewer(rel.version, than: current) else {
+            if manual { showAlert("已经是最新版本", "当前版本 \(current)。") }
+            return
+        }
+        if !manual && rel.version == settings.skippedVersion { return }
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = "AnySnap \(rel.version) 可以更新了（当前 \(current)）"
+        alert.informativeText = Updater.shortNotes(rel.notes)
+        alert.addButton(withTitle: "立即更新")
+        alert.addButton(withTitle: "以后再说")
+        alert.addButton(withTitle: "跳过这个版本")
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: installUpdate(rel)
+        case .alertThirdButtonReturn: settings.skippedVersion = rel.version
+        default: break
+        }
+    }
+
+    private func installUpdate(_ rel: Updater.Release) {
+        updating = true
+        setIcon("arrow.down.circle")
+        let appURL = Bundle.main.bundleURL
+        Task {
+            do {
+                try await Updater.install(rel, over: appURL)
+                await MainActor.run {
+                    // Relaunch the new version once this one has quit.
+                    let p = Process()
+                    p.executableURL = URL(fileURLWithPath: "/bin/sh")
+                    p.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", appURL.path]
+                    try? p.run()
+                    NSApp.terminate(nil)
+                }
+            } catch {
+                await MainActor.run {
+                    self.updating = false
+                    self.setIcon("camera.viewfinder")
+                    let a = NSAlert()
+                    a.messageText = "更新失败"
+                    a.informativeText = error.localizedDescription + "\n\n可以到 GitHub 手动下载。"
+                    a.addButton(withTitle: "打开下载页")
+                    a.addButton(withTitle: "关闭")
+                    if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(rel.pageURL) }
+                }
+            }
         }
     }
 
@@ -289,6 +370,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return }
             self.settings.playSound.toggle()
         })
+        menu.addItem(ActionItem("截图时闪一下", checked: settings.flash) { [weak self] in
+            self?.settings.flash.toggle()
+        })
         let loginEnabled = SMAppService.mainApp.status == .enabled
         menu.addItem(ActionItem("登录时启动", checked: loginEnabled) { [weak self] in
             do {
@@ -309,6 +393,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         connectMenu.addItem(ActionItem("复制 MCP 配置（其他客户端）") { [weak self] in self?.copyMCPConfig() })
         connect.submenu = connectMenu
         menu.addItem(connect)
+        let upd = NSMenuItem(title: "更新（当前 \(AnySnapVersion)）", action: nil, keyEquivalent: "")
+        let updMenu = NSMenu()
+        updMenu.addItem(ActionItem("检查更新…", enabled: !updating) { [weak self] in self?.checkForUpdates(manual: true) })
+        updMenu.addItem(ActionItem("自动检查更新", checked: settings.autoCheckUpdates) { [weak self] in
+            self?.settings.autoCheckUpdates.toggle()
+        })
+        upd.submenu = updMenu
+        menu.addItem(upd)
         menu.addItem(.separator())
         menu.addItem(ActionItem("退出 AnySnap") { NSApp.terminate(nil) })
     }

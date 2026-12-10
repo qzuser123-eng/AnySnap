@@ -77,6 +77,22 @@ final class Settings {
         set { d.set(newValue, forKey: "playSound") }
     }
 
+    /// Flash over the captured window, like Codex.
+    var flash: Bool {
+        get { d.object(forKey: "flash") as? Bool ?? true }
+        set { d.set(newValue, forKey: "flash") }
+    }
+
+    var autoCheckUpdates: Bool {
+        get { d.object(forKey: "autoCheckUpdates") as? Bool ?? true }
+        set { d.set(newValue, forKey: "autoCheckUpdates") }
+    }
+
+    var skippedVersion: String? {
+        get { d.string(forKey: "skippedVersion") }
+        set { d.set(newValue, forKey: "skippedVersion") }
+    }
+
     var includeScreenshot: Bool {
         get { d.object(forKey: "includeScreenshot") as? Bool ?? true }
         set { d.set(newValue, forKey: "includeScreenshot") }

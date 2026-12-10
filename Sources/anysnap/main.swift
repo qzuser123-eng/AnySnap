@@ -14,6 +14,8 @@ USAGE
   anysnap show ID [--json|--context]    Show one snapshot
   anysnap mcp                           Run as an MCP server over stdio
   anysnap connect claude|antigravity|codex    Add AnySnap to that client's MCP config
+  anysnap update [--yes] [--app PATH]   Check GitHub for a newer version (--yes: download and install it)
+  anysnap version
   anysnap doctor                        Check permissions
 
 Output defaults to a short reference with file paths; --context prints the full markdown,
@@ -103,6 +105,46 @@ case "connect":
         printErr("connect failed: \(error.localizedDescription)")
         exit(1)
     }
+case "version", "--version":
+    print(AnySnapVersion)
+
+case "verify-app":
+    // Used by the tests: is this .app signed by the AnySnap Release certificate?
+    guard args.count > 1 else { printErr("usage: anysnap verify-app PATH"); exit(2) }
+    do { try Updater.verify(app: URL(fileURLWithPath: args[1])); print("ok") }
+    catch { printErr(error.localizedDescription); exit(1) }
+
+case "update":
+    // The app this CLI lives in: AnySnap.app/Contents/Helpers/anysnap
+    let exeURL = URL(fileURLWithPath: Bundle.main.executablePath ?? CommandLine.arguments[0]).resolvingSymlinksInPath()
+    let bundled = exeURL.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let appURL = value("--app").map { URL(fileURLWithPath: $0) } ?? bundled
+    let sem = DispatchSemaphore(value: 0)
+    final class Box: @unchecked Sendable { var code: Int32 = 0 }
+    let box = Box()
+    let yes = flag("--yes")
+    // Detached: the main thread waits on the semaphore below.
+    Task.detached {
+        defer { sem.signal() }
+        do {
+            let rel = try await Updater.latest()
+            let cur = Updater.currentVersion
+            print("Current version: \(cur)")
+            print("Latest release:  \(rel.version) (\(rel.pageURL.absoluteString))")
+            guard Updater.isNewer(rel.version, than: cur) else { print("AnySnap is up to date."); return }
+            guard yes else { print("Update available. Run `anysnap update --yes` to install it."); return }
+            guard appURL.pathExtension == "app" else { printErr("Not inside AnySnap.app; pass --app PATH"); box.code = 1; return }
+            try await Updater.install(rel, over: appURL)
+            print("Updated to \(rel.version): \(appURL.path)")
+            print("Restart AnySnap (menu bar → 退出 AnySnap, then open it again).")
+        } catch {
+            printErr("update failed: \(error.localizedDescription)")
+            box.code = 1
+        }
+    }
+    sem.wait()
+    exit(box.code)
+
 case "mcp":
     MCPServer().run()
 
