@@ -145,6 +145,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let fmt: ClipboardFormat = settings.clipboardFormat == .auto ? .image : settings.clipboardFormat
             Delivery.copy(meta, format: fmt, forApp: app.bundleIdentifier)
             let name = app.localizedName ?? "AI"
+            if app.processIdentifier == meta.pid {
+                // The AI app captured itself (e.g. its settings page): ⌘V there would go nowhere.
+                Toast.show("已截取 \(name) 自己的画面，截图在剪贴板里\n回到对话框按 ⌘V 粘贴即可")
+                return
+            }
             Delivery.pasteInto(app) { [weak self] ok in
                 if !ok { self?.showAlert("没能切到 \(name)", "快照已在剪贴板，请手动粘贴") }
             }
@@ -155,6 +160,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // the full window text through the AnySnap MCP server (get_latest_snapshot).
             let fmt: ClipboardFormat = settings.clipboardFormat == .auto ? .image : settings.clipboardFormat
             Delivery.copy(meta, format: fmt, forApp: Delivery.claudeBundleID)
+            if meta.bundleID == Delivery.claudeBundleID {
+                Toast.show("已截取 Claude 自己的画面，截图在剪贴板里\n回到对话框按 ⌘V 粘贴即可")
+                return
+            }
             Delivery.activateAndPaste(bundleID: Delivery.claudeBundleID)
         case .saveOnly:
             break

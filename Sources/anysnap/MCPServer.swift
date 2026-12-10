@@ -47,7 +47,7 @@ final class MCPServer {
                  "Get the most recent app snapshot the user captured with the AnySnap hotkey. Call this whenever the user sends a screenshot of an app window: the chat only shows the image, this returns the window's full text (including text scrolled off-screen), app name, window title and URL. Use include_screenshot=false when the image is already in the chat.",
                  schema(["include_screenshot": shot, "max_chars": maxChars])),
             tool("capture_window",
-                 "Capture the user's frontmost app window right now (the AI client's own window is skipped). Returns screenshot + accessibility text including off-screen text. Optionally target a specific app.",
+                 "Capture the user's frontmost app window right now (the AI client's own window is skipped). Returns screenshot + accessibility text including off-screen text. Optionally target a specific app by name; naming the AI client itself captures its own window (e.g. its settings).",
                  schema(["app": app, "include_screenshot": shot, "max_chars": maxChars])),
             tool("list_snapshots",
                  "List recent snapshots (id, time, app, window title).",
@@ -149,7 +149,9 @@ final class MCPServer {
             var o = CaptureOptions()
             o.includeScreenshot = withShot
             o.appName = (args["app"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-            if let host = Snapshotter.hostApplicationPID() { o.excludePIDs.insert(host) }
+            // Skip the AI client's own window, unless the agent was asked for a specific app
+            // (which may be the client itself, e.g. its settings).
+            if o.appName == nil, let host = Snapshotter.hostApplicationPID() { o.excludePIDs.insert(host) }
             let opts = o
             let box = Box<Result<SnapshotMeta, Error>>()
             if let viaApp = CaptureBroker.requestCapture(opts) {

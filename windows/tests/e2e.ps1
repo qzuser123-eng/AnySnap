@@ -222,6 +222,16 @@ if ($codex) {
     Check 'auto: screenshot on clipboard' ([System.Windows.Forms.Clipboard]::ContainsImage())
     $settingsJson = Get-Content -Raw (Join-Path (Split-Path $trayHome) 'settings.json') -ErrorAction SilentlyContinue
     Check 'auto: last agent remembered' ($settingsJson -match '"LastAgent":\s*"Codex"') ($settingsJson -replace "\s+", " ")
+    # Capturing the agent itself (e.g. its settings): no paste into it, the screenshot stays on the clipboard
+    [W]::Front($codex.MainWindowHandle); Start-Sleep -Seconds 1
+    $before = @(Get-ChildItem $trayHome -Directory -ErrorAction SilentlyContinue).Count
+    [System.Windows.Forms.Clipboard]::Clear()
+    [W]::LeftRightCtrl()
+    Start-Sleep -Seconds 6
+    $after = @(Get-ChildItem $trayHome -Directory -ErrorAction SilentlyContinue).Count
+    Check 'self-capture: Codex window captured' ($after -gt $before) ("before=$before after=$after")
+    Check 'self-capture: screenshot on clipboard' ([System.Windows.Forms.Clipboard]::ContainsImage())
+    Check 'self-capture: Codex stays in front' ([W]::ForegroundPid() -eq $codex.Id) ("fg pid=" + [W]::ForegroundPid())
     Stop-Process -Id $codex.Id -Force -ErrorAction SilentlyContinue
 }
 

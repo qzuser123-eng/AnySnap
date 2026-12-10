@@ -47,7 +47,7 @@ public sealed class McpServer
                 "Get the most recent app snapshot the user captured with the AnySnap hotkey. Call this whenever the user sends a screenshot of an app window: the chat only shows the image, this returns the window's full text (including text scrolled off-screen), app name, window title and URL. Use include_screenshot=false when the image is already in the chat.",
                 Schema(new JsonObject { ["include_screenshot"] = Shot(), ["max_chars"] = Max() })),
             Tool("capture_window",
-                "Capture the user's frontmost app window right now (the AI client's own window is skipped). Returns screenshot + UI Automation text including off-screen text. Optionally target a specific app.",
+                "Capture the user's frontmost app window right now (the AI client's own window is skipped). Returns screenshot + UI Automation text including off-screen text. Optionally target a specific app by name; naming the AI client itself captures its own window (e.g. its settings).",
                 Schema(new JsonObject
                 {
                     ["app"] = Prop("string", "Optional app or process name, e.g. \"Chrome\", \"notepad\" or \"explorer\"."),
@@ -196,7 +196,8 @@ public sealed class McpServer
             {
                 var o = new CaptureOptions { IncludeScreenshot = withShot, AppName = Str(args, "app") };
                 if (string.IsNullOrWhiteSpace(o.AppName)) o.AppName = null;
-                o.ExcludePids = WindowFinder.AncestorPids();
+                // Skip the AI client's own window unless a specific app (maybe the client itself) was named.
+                if (o.AppName == null) o.ExcludePids = WindowFinder.AncestorPids();
                 try
                 {
                     var m = Program.RunMta(() => Snapshotter.Capture(o));

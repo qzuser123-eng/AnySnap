@@ -217,6 +217,13 @@ public sealed class TrayApp : ApplicationContext
                     break;
                 }
                 Delivery.Copy(meta, afmt, targetProcess);
+                if (Native.ProcessId(target) == meta.Pid)
+                {
+                    // The AI app captured itself (e.g. its settings page): Ctrl+V there would go nowhere.
+                    Balloon(L.T($"已截取 {agentName} 自己的画面，截图在剪贴板里。回到对话框按 Ctrl+V 粘贴即可。",
+                                $"Captured {agentName} itself; the screenshot is on the clipboard. Go back to the chat and press Ctrl+V."), ToolTipIcon.Info);
+                    break;
+                }
                 Task.Run(() =>
                 {
                     if (!Delivery.PasteInto(target))
@@ -233,6 +240,12 @@ public sealed class TrayApp : ApplicationContext
                     ? (meta.ScreenshotPath != null ? ClipboardFormat.Image : ClipboardFormat.Reference)
                     : _settings.ClipboardFormat;
                 Delivery.Copy(meta, fmt, targetProcess);
+                if (string.Equals(targetProcess, "claude", StringComparison.OrdinalIgnoreCase))
+                {
+                    Balloon(L.T("已截取 Claude 自己的画面，截图在剪贴板里。回到对话框按 Ctrl+V 粘贴即可。",
+                                "Captured Claude itself; the screenshot is on the clipboard. Go back to the chat and press Ctrl+V."), ToolTipIcon.Info);
+                    break;
+                }
                 Task.Run(() =>
                 {
                     if (!Delivery.PasteIntoClaude())
