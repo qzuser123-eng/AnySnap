@@ -91,7 +91,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         var opts = CaptureOptions()
         opts.includeScreenshot = settings.includeScreenshot
         if settings.playSound { Self.playCaptureSound() }
-        if settings.flash, let f = CaptureFlash.frontWindowFrame() { CaptureFlash.show(cgFrame: f) }
+        if settings.flashStyle != .off, let f = CaptureFlash.frontWindowFrame() {
+            CaptureFlash.show(cgFrame: f, style: settings.flashStyle)
+        }
         setIcon("ellipsis.circle")
         let options = opts
 
@@ -379,9 +381,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return }
             self.settings.playSound.toggle()
         })
-        menu.addItem(ActionItem("截图时闪一下", checked: settings.flash) { [weak self] in
-            self?.settings.flash.toggle()
-        })
+        let fx = NSMenuItem(title: "截图动效", action: nil, keyEquivalent: "")
+        let fxMenu = NSMenu()
+        for style in FlashStyle.allCases {
+            if style == .off { fxMenu.addItem(.separator()) }
+            fxMenu.addItem(ActionItem(style.title, checked: settings.flashStyle == style) { [weak self] in
+                self?.settings.flashStyle = style
+                // Preview it on the window in front once the menu has closed.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    if let f = CaptureFlash.frontWindowFrame() { CaptureFlash.show(cgFrame: f, style: style) }
+                }
+            })
+        }
+        fx.submenu = fxMenu
+        menu.addItem(fx)
         let loginEnabled = SMAppService.mainApp.status == .enabled
         menu.addItem(ActionItem("登录时启动", checked: loginEnabled) { [weak self] in
             do {

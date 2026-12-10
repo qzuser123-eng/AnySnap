@@ -193,10 +193,7 @@ public sealed class TrayApp : ApplicationContext
     {
         if (_busy == 1) return;
         if (_settings.PlaySound) PlayShutter();
-        if (_settings.Flash)
-        {
-            try { CaptureFlash.Show(hwnd); } catch { }
-        }
+        try { CaptureFlash.Show(hwnd, _settings.Effect); } catch { }
     }
 
     void Deliver(SnapshotMeta meta, string targetProcess)
@@ -445,7 +442,22 @@ public sealed class TrayApp : ApplicationContext
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(Item(L.T("包含截图", "Include screenshot"), () => { _settings.IncludeScreenshot = !_settings.IncludeScreenshot; _settings.Save(); }, _settings.IncludeScreenshot));
         menu.Items.Add(Item(L.T("播放音效", "Play sound"), () => { _settings.PlaySound = !_settings.PlaySound; _settings.Save(); }, _settings.PlaySound));
-        menu.Items.Add(Item(L.T("截图时闪一下", "Flash the captured window"), () => { _settings.Flash = !_settings.Flash; _settings.Save(); }, _settings.Flash));
+        var fx = new ToolStripMenuItem(L.T("截图动效", "Capture effect"));
+        foreach (var style in Enum.GetValues<FlashStyle>())
+        {
+            var st = style;
+            if (st == FlashStyle.Off) fx.DropDownItems.Add(new ToolStripSeparator());
+            fx.DropDownItems.Add(Item(CaptureFlash.Title(st), () =>
+            {
+                _settings.FlashStyle = st; _settings.Save();
+                // Preview it on the window that was in front before the menu opened.
+                var target = _lastForeground;
+                var t = new System.Windows.Forms.Timer { Interval = 250 };
+                t.Tick += (_, _) => { t.Stop(); t.Dispose(); try { CaptureFlash.Show(target, st); } catch { } };
+                t.Start();
+            }, _settings.Effect == st));
+        }
+        menu.Items.Add(fx);
         bool startup = IsStartupEnabled();
         menu.Items.Add(Item(L.T("开机时启动", "Start with Windows"), () => SetStartup(!startup), startup));
 

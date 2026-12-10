@@ -235,6 +235,27 @@ if ($codex) {
     Stop-Process -Id $codex.Id -Force -ErrorAction SilentlyContinue
 }
 
+# 5c. Every capture effect, photographed over Notepad (for a visual check)
+$env:ANYSNAP_FLASH_HOLD = '2500'
+foreach ($style in 'Outline', 'Fill', 'Viewfinder', 'FillOutline') {
+    [W]::Front($np.MainWindowHandle); Start-Sleep -Milliseconds 800
+    $p = Start-Process -FilePath $Exe -ArgumentList @('flash-demo', $style) -PassThru
+    Start-Sleep -Milliseconds 900
+    try {
+        $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $fb = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+        $fg = [System.Drawing.Graphics]::FromImage($fb)
+        $fg.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+        $fb.Save((Join-Path $Out "flash-$style.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+        $fg.Dispose(); $fb.Dispose()
+    } catch { Write-Host "flash screenshot failed: $_" }
+    $done = $p.WaitForExit(8000)
+    Check "effect ${style}: finishes by itself" $done
+    Check "effect ${style}: Notepad keeps the focus" ([W]::ForegroundPid() -eq $np.Id) ("fg pid=" + [W]::ForegroundPid())
+    if (-not $done) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+}
+Remove-Item Env:ANYSNAP_FLASH_HOLD -ErrorAction SilentlyContinue
+
 # 6. CLI
 $list = & $Exe list 5 | Out-String
 Check 'cli list' ($list.Length -gt 0) ($list.Trim() -split "`n" | Select-Object -First 1)

@@ -157,6 +157,17 @@ public static class Program
                     return 1;
                 }
             }
+            case "flash-demo":
+            {
+                // For tests and screenshots: show one capture effect over the foreground window.
+                var style = Enum.TryParse<FlashStyle>(args.Length > 1 ? args[1] : "", true, out var fs) ? fs : FlashStyle.Outline;
+                var fg = Native.GetForegroundWindow();
+                Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+                CaptureFlash.FlashClosed += () => Application.ExitThread();
+                CaptureFlash.Show(fg, style);
+                Application.Run();
+                return 0;
+            }
             case "version":
             case "--version":
                 Out.WriteLine(Version);

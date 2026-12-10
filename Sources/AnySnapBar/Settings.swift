@@ -77,10 +77,13 @@ final class Settings {
         set { d.set(newValue, forKey: "playSound") }
     }
 
-    /// Flash over the captured window, like Codex.
-    var flash: Bool {
-        get { d.object(forKey: "flash") as? Bool ?? true }
-        set { d.set(newValue, forKey: "flash") }
+    /// Effect over the captured window, like Codex. (v0.4.0 had an on/off "flash" switch.)
+    var flashStyle: FlashStyle {
+        get {
+            if let s = d.string(forKey: "flashStyle"), let v = FlashStyle(rawValue: s) { return v }
+            return (d.object(forKey: "flash") as? Bool) == false ? .off : .outline
+        }
+        set { d.set(newValue.rawValue, forKey: "flashStyle") }
     }
 
     var autoCheckUpdates: Bool {

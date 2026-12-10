@@ -23,8 +23,10 @@ public sealed class Settings
     [JsonConverter(typeof(JsonStringEnumConverter))] public ClipboardFormat ClipboardFormat { get; set; } = ClipboardFormat.Auto;
     public bool IncludeScreenshot { get; set; } = true;
     public bool PlaySound { get; set; } = true;
-    /// Flash over the captured window, like Codex.
+    /// Effect over the captured window, like Codex. (v0.4.0 had an on/off "Flash" switch.)
     public bool Flash { get; set; } = true;
+    [JsonConverter(typeof(JsonStringEnumConverter))] public FlashStyle? FlashStyle { get; set; }
+    [JsonIgnore] public FlashStyle Effect => FlashStyle ?? (Flash ? AnySnap.FlashStyle.Outline : AnySnap.FlashStyle.Off);
     public bool AutoCheckUpdates { get; set; } = true;
     public string? SkippedVersion { get; set; }
     public bool WelcomeShown { get; set; }
