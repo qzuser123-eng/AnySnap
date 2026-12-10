@@ -93,8 +93,8 @@ public sealed class CaptureFlash : Form
         int grow = (int)(Math.Min(_inner.Width, _inner.Height) * 0.03 * (1 - t));
         var r = Rectangle.Inflate(_inner, grow - 12, grow - 12);
         int len = Math.Min(48, Math.Min(r.Width, r.Height) / 4);
-        using var shadow = new Pen(Color.FromArgb(40, 40, 40), 8) { StartCap = LineCap.Square, EndCap = LineCap.Square };
-        using var pen = new Pen(Color.White, 5) { StartCap = LineCap.Square, EndCap = LineCap.Square };
+        using var shadow = new Pen(Color.White, 9) { StartCap = LineCap.Square, EndCap = LineCap.Square };
+        using var pen = new Pen(Accent, 5) { StartCap = LineCap.Square, EndCap = LineCap.Square };
         foreach (var p in new[] { shadow, pen })
         {
             g.DrawLines(p, new[] { new Point(r.Left, r.Top + len), new Point(r.Left, r.Top), new Point(r.Left + len, r.Top) });

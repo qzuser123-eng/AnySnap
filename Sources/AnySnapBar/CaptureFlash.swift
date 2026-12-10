@@ -76,9 +76,9 @@ enum CaptureFlash {
                 path.addLine(to: CGPoint(x: x, y: y + dy * len))
             }
             let s = CAShapeLayer(); s.frame = root.bounds; s.path = path
-            s.fillColor = nil; s.strokeColor = NSColor.white.cgColor; s.lineWidth = 5
+            s.fillColor = nil; s.strokeColor = accent.cgColor; s.lineWidth = 5
             s.lineCap = .round; s.lineJoin = .round
-            s.shadowColor = NSColor.black.cgColor; s.shadowOpacity = 0.55; s.shadowRadius = 4; s.shadowOffset = .zero
+            s.shadowColor = NSColor.white.cgColor; s.shadowOpacity = 1; s.shadowRadius = 3; s.shadowOffset = .zero
             root.layer?.addSublayer(s)
             // Brackets start a little wider and close in on the window.
             let grow = CABasicAnimation(keyPath: "transform.scale")
