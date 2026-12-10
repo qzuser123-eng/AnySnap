@@ -187,6 +187,31 @@ if ($snaps.Count -ge 1) {
 }
 Check 'hotkey: screenshot on clipboard (Claude not running -> copied)' ([System.Windows.Forms.Clipboard]::ContainsImage())
 
+# 5b. Destination "Auto": a stand-in agent named Codex.exe gets the paste, nothing else does
+$fakeDir = Join-Path $work 'fake-agent'
+New-Item -ItemType Directory -Force -Path $fakeDir | Out-Null
+$fakeExe = Join-Path $fakeDir 'Codex.exe'
+Copy-Item (Join-Path $PSHOME 'powershell.exe') $fakeExe -Force
+$formCmd = "Add-Type -AssemblyName System.Windows.Forms; `$f = New-Object System.Windows.Forms.Form; `$f.Text = 'Codex stand-in'; `$t = New-Object System.Windows.Forms.RichTextBox; `$t.Dock = 'Fill'; `$f.Controls.Add(`$t); [System.Windows.Forms.Application]::Run(`$f)"
+Start-Process -FilePath $fakeExe -ArgumentList @('-NoProfile', '-Command', $formCmd)
+$codex = Wait-Window 'Codex' 30
+Check 'auto: stand-in Codex window' ($codex -ne $null)
+if ($codex) {
+    [W]::Front($codex.MainWindowHandle); Start-Sleep -Seconds 2      # the user "uses" Codex
+    [W]::Front($np.MainWindowHandle); Start-Sleep -Seconds 1         # then looks at Notepad
+    $before = @(Get-ChildItem $trayHome -Directory -ErrorAction SilentlyContinue).Count
+    [System.Windows.Forms.Clipboard]::Clear()
+    [W]::LeftRightCtrl()
+    Start-Sleep -Seconds 8
+    $after = @(Get-ChildItem $trayHome -Directory -ErrorAction SilentlyContinue).Count
+    Check 'auto: notepad captured' ($after -gt $before) ("before=$before after=$after")
+    Check 'auto: Codex brought to front' ([W]::ForegroundPid() -eq $codex.Id) ("fg pid=" + [W]::ForegroundPid() + " codex pid=" + $codex.Id)
+    Check 'auto: screenshot on clipboard' ([System.Windows.Forms.Clipboard]::ContainsImage())
+    $settingsJson = Get-Content -Raw (Join-Path (Split-Path $trayHome) 'settings.json') -ErrorAction SilentlyContinue
+    Check 'auto: last agent remembered' ($settingsJson -match '"LastAgent":\s*"Codex"') ($settingsJson -replace "\s+", " ")
+    Stop-Process -Id $codex.Id -Force -ErrorAction SilentlyContinue
+}
+
 # 6. CLI
 $list = & $Exe list 5 | Out-String
 Check 'cli list' ($list.Length -gt 0) ($list.Trim() -split "`n" | Select-Object -First 1)
@@ -200,6 +225,20 @@ $cfg = Get-Content -Raw $agCfg | ConvertFrom-Json
 Check 'connect antigravity: anysnap entry' ($cfg.mcpServers.anysnap.command -eq $Exe -and $cfg.mcpServers.anysnap.args[0] -eq 'mcp') ($con.Trim() -split "`n" | Select-Object -First 1)
 Check 'connect antigravity: other servers kept' ($cfg.mcpServers.other.command -eq 'x')
 Check 'connect antigravity: backup written' (@(Get-ChildItem (Split-Path $agCfg) -Filter 'mcp_config.json.bak-anysnap-*').Count -ge 1)
+
+# 6c. connect codex: replaces an old [mcp_servers.anysnap] table in %USERPROFILE%\.codex\config.toml, keeps the rest
+$cxCfg = Join-Path $env:USERPROFILE '.codex\config.toml'
+New-Item -ItemType Directory -Force -Path (Split-Path $cxCfg) | Out-Null
+"model = `"gpt-5`"`r`n`r`n[mcp_servers.anysnap]`r`ncommand = `"old`"`r`n`r`n[mcp_servers.other]`r`ncommand = `"x`"`r`n" | Set-Content -Encoding UTF8 -NoNewline $cxCfg
+$con = & $Exe connect codex | Out-String
+$null = & $Exe connect codex
+$toml = Get-Content -Raw $cxCfg
+Copy-Item $cxCfg (Join-Path $Out 'codex-config.toml')
+$escExe = $Exe.Replace('\', '\\')
+Check 'connect codex: anysnap entry' ($toml.Contains("command = `"$escExe`"") -and $toml.Contains('args = ["mcp"]')) ($con.Trim() -split "`n" | Select-Object -First 1)
+Check 'connect codex: old entry replaced, once' (-not $toml.Contains('"old"') -and ([regex]::Matches($toml, '\[mcp_servers\.anysnap\]').Count -eq 1))
+Check 'connect codex: other settings kept' ($toml.Contains('model = "gpt-5"') -and $toml.Contains('[mcp_servers.other]'))
+Check 'connect codex: backup written' (@(Get-ChildItem (Split-Path $cxCfg) -Filter 'config.toml.bak-anysnap-*').Count -ge 1)
 
 # 7. Desktop screenshot for a visual check of the tray icon / state
 try {

@@ -17,7 +17,7 @@ public static class Program
           AnySnap.exe latest [--json|--context]
           AnySnap.exe list [N]
           AnySnap.exe show ID [--json|--context]
-          AnySnap.exe connect claude|antigravity
+          AnySnap.exe connect claude|antigravity|codex
                                               Add AnySnap to Claude Desktop's or Antigravity's MCP config
           AnySnap.exe doctor
 
@@ -138,8 +138,8 @@ public static class Program
             case "connect":
             {
                 var name = args.Length > 1 ? args[1].ToLowerInvariant() : "";
-                McpClient? client = name switch { "claude" => McpClient.Claude, "antigravity" => McpClient.Antigravity, _ => null };
-                if (client == null) { Out.WriteLine("usage: AnySnap.exe connect claude|antigravity"); return 2; }
+                McpClient? client = name switch { "claude" => McpClient.Claude, "antigravity" => McpClient.Antigravity, "codex" => McpClient.Codex, _ => null };
+                if (client == null) { Out.WriteLine("usage: AnySnap.exe connect claude|antigravity|codex"); return 2; }
                 try
                 {
                     var files = ClaudeConfig.Install(client.Value);

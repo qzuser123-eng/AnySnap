@@ -17,6 +17,7 @@ public sealed class TrayApp : ApplicationContext
     readonly SynchronizationContext _ui;
     readonly Icon _appIcon;
     IntPtr _lastForeground;
+    AgentTracker _agents = null!;
     IntPtr _winEventHook;
     readonly Native.WinEventDelegate _winEventProc;
     int _busy;
@@ -60,10 +61,14 @@ public sealed class TrayApp : ApplicationContext
         if (!_hotkeys.Start(_settings))
             Balloon(L.T("快捷键注册失败，可能被其他软件占用。请在托盘菜单里换一个。", "Could not register the hotkey (another app may use it). Pick another one in the tray menu."), ToolTipIcon.Warning);
 
+        _agents = new AgentTracker(_settings);
+        _agents.OnForeground(Native.GetForegroundWindow());
+
         // Remember the last foreground window that isn't ours or the taskbar, for "capture" from the menu.
         _winEventProc = (_, _, hwnd, _, _, _, _) =>
         {
             if (WindowFinder.IsCandidate(hwnd, new HashSet<int>())) _lastForeground = hwnd;
+            _agents.OnForeground(hwnd);
         };
         _winEventHook = Native.SetWinEventHook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND, IntPtr.Zero,
             _winEventProc, 0, 0, Native.WINEVENT_OUTOFCONTEXT);
@@ -168,6 +173,27 @@ public sealed class TrayApp : ApplicationContext
         if (_settings.PlaySound) PlayShutter();
         switch (_settings.Destination)
         {
+            case Destination.Auto:
+            {
+                var target = _agents.CurrentTarget(out var agentName);
+                if (target == IntPtr.Zero)
+                {
+                    // No agent running, or several and none used yet: don't guess.
+                    Delivery.Copy(meta, _settings.ClipboardFormat, targetProcess);
+                    Balloon(L.T("没识别到正在用的 AI 应用，快照已复制到剪贴板，请手动粘贴。", "No AI app in use was found; the snapshot was copied to the clipboard."), ToolTipIcon.Info);
+                    break;
+                }
+                var afmt = _settings.ClipboardFormat == ClipboardFormat.Auto
+                    ? (meta.ScreenshotPath != null ? ClipboardFormat.Image : ClipboardFormat.Reference)
+                    : _settings.ClipboardFormat;
+                Delivery.Copy(meta, afmt, targetProcess);
+                Task.Run(() =>
+                {
+                    if (!Delivery.PasteInto(target))
+                        _ui.Post(_ => Balloon(L.T($"没能切换到 {agentName}，快照已在剪贴板，请手动粘贴。", $"Could not switch to {agentName}; the snapshot is on the clipboard."), ToolTipIcon.Info), null);
+                });
+                break;
+            }
             case Destination.Clipboard:
                 Delivery.Copy(meta, _settings.ClipboardFormat, targetProcess);
                 break;
@@ -249,8 +275,9 @@ public sealed class TrayApp : ApplicationContext
         var dest = new ToolStripMenuItem(L.T("快照目标位置", "After capture"));
         foreach (var (d, zh, en) in new[]
                  {
+                     (Destination.Auto, "自动：发给最近用的 AI（Claude / Codex / ChatGPT / Antigravity …）", "Auto: the AI app you used last (Claude / Codex / ChatGPT / Antigravity …)"),
                      (Destination.Clipboard, "复制到剪贴板", "Copy to clipboard"),
-                     (Destination.Claude, "发送到 Claude 桌面版（自动粘贴）", "Send to Claude Desktop (auto-paste)"),
+                     (Destination.Claude, "固定发给 Claude 桌面版", "Always Claude Desktop"),
                      (Destination.SaveOnly, "仅保存（供 MCP / CLI 读取）", "Save only (for MCP / CLI)"),
                  })
         {
@@ -302,6 +329,7 @@ public sealed class TrayApp : ApplicationContext
         var connect = new ToolStripMenuItem(L.T("连接 AI 客户端（写入 MCP 配置）", "Connect AI client (add MCP config)"));
         connect.DropDownItems.Add(Item(L.T("Claude 桌面版…", "Claude Desktop…"), () => ConnectClient(McpClient.Claude)));
         connect.DropDownItems.Add(Item(L.T("Antigravity（Google 反重力）…", "Google Antigravity…"), () => ConnectClient(McpClient.Antigravity)));
+        connect.DropDownItems.Add(Item("Codex…", () => ConnectClient(McpClient.Codex)));
         connect.DropDownItems.Add(new ToolStripSeparator());
         connect.DropDownItems.Add(Item(L.T("复制 MCP 配置（其他客户端）", "Copy MCP config (other clients)"), () =>
         {

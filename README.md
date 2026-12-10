@@ -133,7 +133,7 @@ What it reads: full document text (Notepad and other editors), the whole page pl
 
 ## Connect your agents
 
-**One click:** menu bar icon → **Connect AI client (add MCP config)** → **Claude Desktop**, **Antigravity** or **Codex**. AnySnap writes the config for you (backing up the old file); on Windows the same item is in the tray menu. From a terminal: `anysnap connect claude` / `anysnap connect antigravity` / `anysnap connect codex` (macOS; Windows: `AnySnap.exe connect …`).
+**One click:** menu bar icon → **Connect AI client (add MCP config)** → **Claude Desktop**, **Antigravity** or **Codex**. AnySnap writes the config for you (backing up the old file); on Windows the same item is in the tray menu. From a terminal: `anysnap connect claude` / `anysnap connect antigravity` / `anysnap connect codex` (Windows: `AnySnap.exe connect …`).
 
 **Claude Desktop** (by hand): edit `~/Library/Application Support/Claude/claude_desktop_config.json`, then quit (⌘Q) and reopen Claude. Or run `ANYSNAP_ADD_CLAUDE_MCP=1 ./scripts/install.sh` to add it automatically (a backup is made first):
 

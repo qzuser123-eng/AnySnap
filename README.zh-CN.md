@@ -133,7 +133,7 @@ Windows 上不需要额外授权。托盘菜单和 macOS 菜单栏的选项一�
 
 ## 接入 agent
 
-**一键连接：** 菜单栏图标 →「**连接 AI 客户端（写入 MCP 配置）**」→「**Claude 桌面版**」「**Antigravity**」或「**Codex**」，AnySnap 会自动写好配置（先备份原文件）；Windows 版在托盘菜单里，位置一样。也可以在终端运行 `anysnap connect claude` / `anysnap connect antigravity` / `anysnap connect codex`（macOS；Windows：`AnySnap.exe connect …`）。
+**一键连接：** 菜单栏图标 →「**连接 AI 客户端（写入 MCP 配置）**」→「**Claude 桌面版**」「**Antigravity**」或「**Codex**」，AnySnap 会自动写好配置（先备份原文件）；Windows 版在托盘菜单里，位置一样。也可以在终端运行 `anysnap connect claude` / `anysnap connect antigravity` / `anysnap connect codex`（Windows：`AnySnap.exe connect …`）。
 
 **Claude Desktop**（手动）：编辑 `~/Library/Application Support/Claude/claude_desktop_config.json`，然后 ⌘Q 重启 Claude。也可以运行 `ANYSNAP_ADD_CLAUDE_MCP=1 ./scripts/install.sh` 自动添加（修改前会备份）：
 

@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 
 namespace AnySnap;
 
-public enum Destination { Clipboard, Claude, SaveOnly }
+public enum Destination { Auto, Clipboard, Claude, SaveOnly }
 public enum HotkeyKind { LeftRightCtrl, LeftRightAlt, LeftRightShift, Custom }
 
 public sealed class CustomHotkey
@@ -19,11 +19,15 @@ public sealed class Settings
 {
     [JsonConverter(typeof(JsonStringEnumConverter))] public HotkeyKind Hotkey { get; set; } = HotkeyKind.LeftRightCtrl;
     public CustomHotkey? CustomHotkey { get; set; }
-    [JsonConverter(typeof(JsonStringEnumConverter))] public Destination Destination { get; set; } = Destination.Claude;
+    [JsonConverter(typeof(JsonStringEnumConverter))] public Destination Destination { get; set; } = Destination.Auto;
     [JsonConverter(typeof(JsonStringEnumConverter))] public ClipboardFormat ClipboardFormat { get; set; } = ClipboardFormat.Auto;
     public bool IncludeScreenshot { get; set; } = true;
     public bool PlaySound { get; set; } = true;
     public bool WelcomeShown { get; set; }
+    /// Process name of the AI agent used most recently (for Destination.Auto).
+    public string? LastAgent { get; set; }
+    /// v0.3: the old default (Claude only) is moved to Auto once.
+    public bool MigratedDestAuto { get; set; } = true;
 
     static string FilePath => Path.Combine(SnapshotStore.AppDataDir, "settings.json");
 
@@ -32,7 +36,18 @@ public sealed class Settings
         try
         {
             if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new Settings();
+            {
+                var json = File.ReadAllText(FilePath);
+                var s = JsonSerializer.Deserialize<Settings>(json) ?? new Settings();
+                // Files written before v0.3 lack the flag: move their old default (Claude) to Auto once.
+                if (!json.Contains("\"MigratedDestAuto\""))
+                {
+                    if (s.Destination == Destination.Claude) s.Destination = Destination.Auto;
+                    s.MigratedDestAuto = true;
+                    s.Save();
+                }
+                return s;
+            }
         }
         catch { }
         return new Settings();

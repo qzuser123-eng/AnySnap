@@ -96,9 +96,12 @@ public static class Delivery
     }
 
     /// Waits until the hotkey's modifier keys are released, brings Claude forward and presses Ctrl+V.
-    public static bool PasteIntoClaude()
+    public static bool PasteIntoClaude() => PasteInto(FindClaudeWindow());
+
+    /// Brings `hwnd` forward and presses Ctrl+V only if it really became the foreground
+    /// window, so the paste never lands anywhere else.
+    public static bool PasteInto(IntPtr hwnd)
     {
-        var hwnd = FindClaudeWindow();
         if (hwnd == IntPtr.Zero) return false;
         var deadline = DateTime.UtcNow.AddSeconds(3);
         while (DateTime.UtcNow < deadline &&
