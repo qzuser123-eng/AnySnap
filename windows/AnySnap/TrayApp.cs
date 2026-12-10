@@ -175,17 +175,17 @@ public sealed class TrayApp : ApplicationContext
         {
             case Destination.Auto:
             {
+                var afmt = _settings.ClipboardFormat == ClipboardFormat.Auto
+                    ? (meta.ScreenshotPath != null ? ClipboardFormat.Image : ClipboardFormat.Reference)
+                    : _settings.ClipboardFormat;
                 var target = _agents.CurrentTarget(out var agentName);
                 if (target == IntPtr.Zero)
                 {
                     // No agent running, or several and none used yet: don't guess.
-                    Delivery.Copy(meta, _settings.ClipboardFormat, targetProcess);
+                    Delivery.Copy(meta, afmt, targetProcess);
                     Balloon(L.T("没识别到正在用的 AI 应用，快照已复制到剪贴板，请手动粘贴。", "No AI app in use was found; the snapshot was copied to the clipboard."), ToolTipIcon.Info);
                     break;
                 }
-                var afmt = _settings.ClipboardFormat == ClipboardFormat.Auto
-                    ? (meta.ScreenshotPath != null ? ClipboardFormat.Image : ClipboardFormat.Reference)
-                    : _settings.ClipboardFormat;
                 Delivery.Copy(meta, afmt, targetProcess);
                 Task.Run(() =>
                 {

@@ -185,7 +185,7 @@ if ($snaps.Count -ge 1) {
     Copy-Item (Join-Path $snaps[0].FullName 'screenshot.png') (Join-Path $Out 'hotkey.png') -ErrorAction SilentlyContinue
     Check 'hotkey: captured notepad text' ($ctx -match 'END-OF-FILE-MARKER')
 }
-Check 'hotkey: screenshot on clipboard (Claude not running -> copied)' ([System.Windows.Forms.Clipboard]::ContainsImage())
+Check 'hotkey: screenshot on clipboard (no AI app running -> copied)' ([System.Windows.Forms.Clipboard]::ContainsImage())
 
 # 5b. Destination "Auto": a stand-in agent named Codex.exe gets the paste, nothing else does
 $fakeDir = Join-Path $work 'fake-agent'
