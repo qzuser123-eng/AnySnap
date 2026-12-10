@@ -264,23 +264,26 @@ Check 'connect codex: other settings kept' ($toml.Contains('model = "gpt-5"') -a
 Check 'connect codex: backup written' (@(Get-ChildItem (Split-Path $cxCfg) -Filter 'config.toml.bak-anysnap-*').Count -ge 1)
 
 # 6d. update: a copy that pretends to be 0.0.1 downloads the latest release and replaces itself
-$updDir = Join-Path $work 'update-test'
-New-Item -ItemType Directory -Force -Path $updDir | Out-Null
-$updExe = Join-Path $updDir 'AnySnap.exe'
-Copy-Item $Exe $updExe -Force
-$env:ANYSNAP_FAKE_VERSION = '0.0.1'
-$chk = & $updExe update | Out-String
-Check 'update: newer release found' ($chk -match 'Update available') ($chk.Trim() -replace "\s+", " ")
-$upd = & $updExe update --yes | Out-String
-Remove-Item Env:ANYSNAP_FAKE_VERSION
-$newVer = (Get-Item $updExe).VersionInfo.ProductVersion
-$latestTag = ($chk -split "`n" | Where-Object { $_ -match 'Latest release:' }) -replace '.*Latest release:\s+(\S+).*', '$1'
-Check 'update: exe replaced by the release' ($newVer -like "$($latestTag.Trim())*") ("now $newVer, latest $latestTag; " + ($upd.Trim() -replace "\s+", " "))
-Check 'update: old exe kept aside' (Test-Path "$updExe.old")
-$ver = & $updExe doctor | Out-String
-Check 'update: new exe runs' ($ver -match ("AnySnap " + [regex]::Escape($latestTag.Trim()))) (($ver.Trim() -split "`n" | Select-Object -First 1))
-$same = & $Exe update | Out-String
-Check 'update: this build is up to date' ($same -match 'up to date') ($same.Trim() -replace "\s+", " ")
+# (skipped while a release is being built: its downloads are still being uploaded)
+if ($env:GITHUB_EVENT_NAME -ne 'release') {
+    $updDir = Join-Path $work 'update-test'
+    New-Item -ItemType Directory -Force -Path $updDir | Out-Null
+    $updExe = Join-Path $updDir 'AnySnap.exe'
+    Copy-Item $Exe $updExe -Force
+    $env:ANYSNAP_FAKE_VERSION = '0.0.1'
+    $chk = & $updExe update | Out-String
+    Check 'update: newer release found' ($chk -match 'Update available') ($chk.Trim() -replace "\s+", " ")
+    $upd = & $updExe update --yes | Out-String
+    Remove-Item Env:ANYSNAP_FAKE_VERSION
+    $newVer = (Get-Item $updExe).VersionInfo.ProductVersion
+    $latestTag = ($chk -split "`n" | Where-Object { $_ -match 'Latest release:' }) -replace '.*Latest release:\s+(\S+).*', '$1'
+    Check 'update: exe replaced by the release' ($newVer -like "$($latestTag.Trim())*") ("now $newVer, latest $latestTag; " + ($upd.Trim() -replace "\s+", " "))
+    Check 'update: old exe kept aside' (Test-Path "$updExe.old")
+    $ver = & $updExe doctor | Out-String
+    Check 'update: new exe runs' ($ver -match ("AnySnap " + [regex]::Escape($latestTag.Trim()))) (($ver.Trim() -split "`n" | Select-Object -First 1))
+    $same = & $Exe update | Out-String
+    Check 'update: this build is up to date' ($same -match 'up to date') ($same.Trim() -replace "\s+", " ")
+}
 
 # 7. Desktop screenshot for a visual check of the tray icon / state
 try {
