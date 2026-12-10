@@ -35,7 +35,7 @@ AnySnap reproduces the **App Snapshot** feature of the Codex app and makes it av
 | Hotkey to capture the frontmost window | ⌘ + ⌘ | Left ⌘ + right ⌘ (configurable) |
 | Screenshot + window text, including text scrolled off-screen | ✅ | ✅ |
 | Choose where snapshots are sent | ✅ | ✅ Auto (the AI app you used last) / Claude Desktop / clipboard / save only |
-| Shutter sound + flash over the captured window | ✅ | ✅ |
+| Shutter sound + visual cue over the captured window | ✅ | ✅ 4 effects to choose from |
 | Updates itself | ✅ | ✅ Checks GitHub daily, one click to install |
 | "Mini" window | ✅ | — |
 | Works with | Codex / ChatGPT | Claude Desktop, Claude Code (any backend, e.g. DeepSeek), Codex, ChatGPT, Google Antigravity, Cursor, Windsurf, and any agent that supports MCP or a CLI |
@@ -44,7 +44,7 @@ AnySnap reproduces the **App Snapshot** feature of the Codex app and makes it av
 
 ## Features
 
-- Press **left ⌘ + right ⌘** (configurable) to capture the frontmost window; like Codex, the captured window **flashes** and a shutter sound plays, so you see exactly what was taken
+- Press **left ⌘ + right ⌘** (configurable) to capture the frontmost window; like Codex, the captured window gets a visual cue and a shutter sound plays, so you see exactly what was taken — pick the effect in the menu: glowing outline (default), white flash, viewfinder corners, flash + outline, or off
 - Besides the screenshot, reads the window's **full text, including content scrolled off-screen**; falls back to OCR when Accessibility permission is not available
 - Records context a screenshot can't show:
 
